@@ -372,13 +372,19 @@ RMAP::CORE::CLIENT::IACTION* CLIENT::Request (const RMAP::CORE::CLIENT::ACTION* 
 uint32_t CLIENT::Object_Recover (ordered_json& jData)
 {
    uint32_t dwResult = 0;
+   ordered_json jHead = jData["ObjectHead"];
 
-   m_pImpl->pObjectHead->Parent.qwComposed = OBJECTIX_COMPOSE (jData["pObjectHead"]["wClass_Parent"], jData["pObjectHead"]["twParentIx"]);
-   m_pImpl->pObjectHead->Self  .qwComposed = OBJECTIX_COMPOSE (jData["pObjectHead"]["wClass_Object"], jData["pObjectHead"]["twObjectIx"]);
-   m_pImpl->pObjectHead->wFlags            = jData["pObjectHead"]["wFlags"];
-   m_pImpl->pObjectHead->twEventIz         = jData["pObjectHead"]["twEventIz"];
+   // An object without a well-formed head is skipped; a conversion of a missing
+   // field would throw on the socket thread.
+   if (jHead["Parent"]["wClass"].is_number_integer ()  &&  jHead["Parent"]["twObjectIx"].is_number_integer ()  &&  jHead["Self"]["wClass"].is_number_integer ()  &&  jHead["Self"]["twObjectIx"].is_number_integer ()  &&  jHead["wFlags"].is_number_integer ()  &&  jHead["twEventIz"].is_number_integer ())
+   {
+      m_pImpl->pObjectHead->Parent.qwComposed = OBJECTIX_COMPOSE (jHead["Parent"]["wClass"].get<uint16_t> (), jHead["Parent"]["twObjectIx"].get<uint64_t> ());
+      m_pImpl->pObjectHead->Self  .qwComposed = OBJECTIX_COMPOSE (jHead["Self"]["wClass"].get<uint16_t> (),   jHead["Self"]["twObjectIx"].get<uint64_t> ());
+      m_pImpl->pObjectHead->wFlags            = jHead["wFlags"].get<uint16_t> ();
+      m_pImpl->pObjectHead->twEventIz         = jHead["twEventIz"].get<uint64_t> ();
 
-   m_pImpl->pClient->m_pMem->Object_Update (m_pImpl->pObjectHead, this, &jData);
+      m_pImpl->pClient->m_pMem->Object_Update (m_pImpl->pObjectHead, this, &jData);
+   }
 
    return dwResult;
 }

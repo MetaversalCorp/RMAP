@@ -74,9 +74,9 @@ void RECOVER::Object_Recover (ordered_json& jResponse)
                (void)e;
             }
 
-            pObjectHead = pRow[nObject]["ObjectX"]["pObjectHead"];
+            pObjectHead = pRow[nObject]["ObjectX"]["ObjectHead"]["Self"];
 
-            if ((pObject = (m_pImpl->pClient->pMem ()->ObjectBank (pObjectHead["wClass_Object"]))->Get (NULL, pObjectHead["twObjectIx"])) != NULL)
+            if (pObjectHead["wClass"].is_number_integer ()  &&  pObjectHead["twObjectIx"].is_number_integer ()  &&  m_pImpl->pClient->pMem ()->ObjectBank (pObjectHead["wClass"].get<int> ()) != NULL  &&  (pObject = (m_pImpl->pClient->pMem ()->ObjectBank (pObjectHead["wClass"].get<int> ()))->Get (NULL, pObjectHead["twObjectIx"].get<uint64_t> ())) != NULL)
             {
                // pObject.Recovering (pObjectHead.wClass_Object);
                m_pImpl->pClient->pMem ()->Object_Expire_Full (pObject);
