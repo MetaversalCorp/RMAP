@@ -264,7 +264,15 @@ void IACTIONEX::Send ()
             m_pIAction->SetResponse (jResponse);
          }
 
-         m_pIAction->Response ();
+         // A response the client does not understand must not take the program down.
+         try
+         {
+            m_pIAction->Response ();
+         }
+         catch (const std::exception& e)
+         {
+            (void)e;
+         }
          delete m_pIAction;
 
          m_CS.lock ();
@@ -326,7 +334,7 @@ public:
 
                   m_pINet->onRecv_Request (name, jAction);
                }
-               catch (const ordered_json::parse_error& e)
+               catch (const std::exception& e)
                {
                   (void)e;
                }

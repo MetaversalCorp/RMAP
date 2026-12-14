@@ -127,9 +127,18 @@ uint64_t IO_OBJECT::twEventIz ()  { OBJECTHEAD* pOH = dynamic_cast<OBJECTHEAD*> 
 uint64_t IO_OBJECT::twObjectIx () { return pObjectHead ()->Self.ObjectIx ();   }
 uint64_t IO_OBJECT::twParentIx () { return pObjectHead ()->Parent.ObjectIx (); }
 
+// Data a reader does not understand must not take the program down; the rest of
+// the update still goes through.
 void IO_OBJECT::Map_Read (RMAP::CORE::MEM::MODEL* pModel)
 {
-   Read (m_pImpl->jData, pModel);
+   try
+   {
+      Read (m_pImpl->jData, pModel);
+   }
+   catch (const std::exception& e)
+   {
+      (void)e;
+   }
 }
 
 void IO_OBJECT::Map_Write (void* pvData, uint16_t wFlags, bool bDiscard)
