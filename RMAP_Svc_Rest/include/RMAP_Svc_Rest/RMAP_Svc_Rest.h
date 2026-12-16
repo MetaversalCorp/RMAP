@@ -162,7 +162,6 @@ namespace RMAP
             PAYLOAD              Payload;
 
          private:
-            RMAP::CORE::IRESPONSE* m_pResponse;
             intptr_t             m_pParam;
             bool                 m_bSuccess;
             ICODEC*              m_pICodec;

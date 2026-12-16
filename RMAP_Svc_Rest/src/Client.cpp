@@ -66,7 +66,6 @@ CLIENT::ACTION::eCODEC CLIENT::ACTION::GetCodec ()
 
 CLIENT::IACTION::IACTION (CLIENT* pClient, const ACTION* pAction) :
    RMAP::CORE::CLIENT::IACTION (pClient, pAction),
-   m_pResponse (NULL),
    m_pParam (0),
    m_nType (0),
    m_bSuccess (false)
@@ -85,10 +84,7 @@ void CLIENT::IACTION::Response (bool bSuccess)
 {
    m_bSuccess = bSuccess;
 
-   if (m_pResponse != NULL)
-   {
-      m_pResponse->onResponse (this, m_nType, m_pParam);
-   }
+   Response_Dispatch (m_nType, m_pParam);
 }
 
 CLIENT::ICODEC* CLIENT::IACTION::GetCodec ()
@@ -104,7 +100,8 @@ bool CLIENT::IACTION::Send (RMAP::CORE::IRESPONSE* pResponse, int nType, intptr_
    const ACTION* pActionREST             = dynamic_cast<const ACTION*> (m_pAction);
    CLIENT*       pClientREST             = dynamic_cast<CLIENT*> (m_pClient);
 
-   m_pResponse = pResponse;
+   Response_Attach (pResponse);
+
    m_pParam    = pParam;
    m_nType     = nType;
 

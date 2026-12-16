@@ -39,7 +39,6 @@ class CLIENT::IACTION::Impl
 public:
    Impl (const ACTION* pAction) :
       m_pActionSB (pAction),
-      m_pResponse (NULL),
       m_nType (0),
       m_pParam (0),
       m_bRequest (false),
@@ -75,7 +74,6 @@ public:
    uint32_t                m_dwResult;
    int                     m_nType;
    intptr_t                m_pParam;
-   RMAP::CORE::IRESPONSE*        m_pResponse;
    std::chrono::time_point<std::chrono::system_clock>  m_tSend;
 };
 
@@ -205,10 +203,7 @@ uint16_t CLIENT::IACTION::ResponseSize ()
 
 void CLIENT::IACTION::Response ()
 {
-   if (m_pImpl->m_pResponse != NULL)
-   {
-      m_pImpl->m_pResponse->onResponse (this, m_pImpl->m_nType, m_pImpl->m_pParam);
-   }
+   Response_Dispatch (m_pImpl->m_nType, m_pImpl->m_pParam);
 }
 
 bool CLIENT::IACTION::Send (RMAP::CORE::IRESPONSE* pResponse, int nType, intptr_t pParam)
@@ -222,7 +217,8 @@ bool CLIENT::IACTION::Send (RMAP::CORE::IRESPONSE* pResponse, int nType, intptr_
    {
       m_pImpl->m_nType = nType;
       m_pImpl->m_pParam = pParam;
-      m_pImpl->m_pResponse = pResponse;
+
+      Response_Attach (pResponse);
 
       bResult = pClientSB->pNet ()->Send_Request (this, 0);
 

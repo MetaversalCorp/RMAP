@@ -70,6 +70,7 @@ public:
 
    ~Impl ()
    {
+      Close_Wait ();
    }
 
    RMAP::CORE::CLIENT::IACTION* Request (std::string sAction)

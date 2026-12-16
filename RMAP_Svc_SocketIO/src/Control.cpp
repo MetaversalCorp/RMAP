@@ -44,6 +44,7 @@ public:
 
    ~Impl ()
    {
+      Close_Wait ();
    }
 
    int ReadyState ()

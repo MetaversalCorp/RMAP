@@ -116,6 +116,8 @@ public:
 
    ~Impl ()
    {
+      Close_Wait ();
+
       Shutdown ();
       m_pThread->join ();
 

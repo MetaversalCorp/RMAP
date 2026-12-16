@@ -18,7 +18,6 @@ class CLIENT::IACTION::Impl
 {
 public:
    Impl (const ACTION* pAction) :
-      m_pResponse (NULL),
       m_nType (0),
       m_pParam (0),
       m_pAction (pAction)
@@ -36,7 +35,6 @@ public:
    ordered_json         m_jOut;
 
    int                  m_nType;
-   RMAP::CORE::IRESPONSE*     m_pResponse;
 
    intptr_t             m_pParam;
    bool                 m_bSuccess;
@@ -119,7 +117,8 @@ bool CLIENT::IACTION::Send (RMAP::CORE::IRESPONSE* pResponse, int nType, intptr_
 
    if (pClientIO->ReadyState () > CLIENT::eSTATE::SOCKETDISCONNECTED)
    {
-      m_pImpl->m_pResponse = pResponse;
+      Response_Attach (pResponse);
+
       m_pImpl->m_nType     = nType;
       m_pImpl->m_pParam    = pParam;
 
@@ -167,10 +166,7 @@ void CLIENT::IACTION::SetResponse (ordered_json &jResponse)
 
 void CLIENT::IACTION::Response ()
 {
-   if (m_pImpl->m_pResponse != NULL)
-   {
-      m_pImpl->m_pResponse->onResponse (this, m_pImpl->m_nType, m_pImpl->m_pParam);
-   }
+   Response_Dispatch (m_pImpl->m_nType, m_pImpl->m_pParam);
 }
 
 bool CLIENT::IACTION::IsSuccess ()

@@ -7,6 +7,8 @@
 *******************************************************************************************************************************/
 
 #include "pch.h"
+#include <condition_variable>
+#include <functional>
 
 using namespace RMAP::CORE;
 
@@ -292,6 +294,124 @@ intptr_t CLIENT::SetVDParam (bool bVoluntary, bool bConnected, bool bDisconnecte
 }
 
 /*******************************************************************************************************************************
+**                                                     CLASS (IRESPONSE::Impl)                                                **
+*******************************************************************************************************************************/
+
+class IRESPONSE::Impl
+{
+public:
+   Impl (IRESPONSE* pResponse) :
+      m_pResponse (pResponse),
+      m_nCount (1)
+   {
+   }
+
+   ~Impl ()
+   {
+   }
+
+   void Increment ()
+   {
+      std::lock_guard<std::mutex> guard (m_CS);
+
+      m_nCount++;
+   }
+
+   void Decrement ()
+   {
+      bool bDelete;
+
+      {
+         std::lock_guard<std::mutex> guard (m_CS);
+
+         bDelete = (--m_nCount == 0);
+      }
+
+      if (bDelete)
+         delete this;
+   }
+
+   IRESPONSE* Enter ()
+   {
+      IRESPONSE* pResponse;
+      std::lock_guard<std::mutex> guard (m_CS);
+
+      if ((pResponse = m_pResponse) != NULL)
+         m_aThreadId.push_back (std::this_thread::get_id ());
+
+      return pResponse;
+   }
+
+   void Leave ()
+   {
+      size_t i;
+      std::lock_guard<std::mutex> guard (m_CS);
+
+      for (i = 0; i < m_aThreadId.size ()  &&  m_aThreadId[i] != std::this_thread::get_id (); i++);
+
+      if (i < m_aThreadId.size ())
+         m_aThreadId.erase (m_aThreadId.begin () + i);
+
+      m_CondVar.notify_all ();
+   }
+
+   void Close_Wait ()
+   {
+      std::unique_lock<std::mutex> lock (m_CS);
+
+      m_pResponse = NULL;
+
+      m_CondVar.wait (lock, std::bind (&IRESPONSE::Impl::IsIdle, this));
+   }
+
+   bool IsClosed ()
+   {
+      std::lock_guard<std::mutex> guard (m_CS);
+
+      return (m_pResponse == NULL);
+   }
+
+private:
+   bool IsIdle ()
+   {
+      size_t i;
+
+      for (i = 0; i < m_aThreadId.size ()  &&  m_aThreadId[i] == std::this_thread::get_id (); i++);
+
+      return (i == m_aThreadId.size ());
+   }
+
+   IRESPONSE*                    m_pResponse;
+   int                           m_nCount;
+   std::vector<std::thread::id>  m_aThreadId;
+   std::mutex                    m_CS;
+   std::condition_variable       m_CondVar;
+};
+
+/*******************************************************************************************************************************
+**                                                     CLASS (IRESPONSE)                                                      **
+*******************************************************************************************************************************/
+
+IRESPONSE::IRESPONSE ()
+{
+   m_pImpl = new Impl (this);
+}
+
+IRESPONSE::~IRESPONSE ()
+{
+   // A derived class must call Close_Wait () first in its own destructor.
+   assert (m_pImpl->IsClosed ());
+
+   m_pImpl->Close_Wait ();
+   m_pImpl->Decrement ();
+}
+
+void IRESPONSE::Close_Wait ()
+{
+   m_pImpl->Close_Wait ();
+}
+
+/*******************************************************************************************************************************
 **                                                     CLASS (IACTION)                                                      **
 *******************************************************************************************************************************/
 
@@ -299,6 +419,7 @@ class CLIENT::IACTION::CImpl
 {
 public:
    CImpl () :
+      m_pResponse_Impl (NULL),
       m_kStatus (kSTATUS_CODE_OK)
    {
    }
@@ -329,6 +450,9 @@ public:
       return kStatus;
    }
 
+public:
+   IRESPONSE::Impl*              m_pResponse_Impl;
+
 private:
    std::recursive_mutex          m_CS;
    CLIENT::IACTION::eSTATUS_CODE m_kStatus;
@@ -343,7 +467,49 @@ CLIENT::IACTION::IACTION (CLIENT* pClient, const ACTION* pAction) :
 
 CLIENT::IACTION::~IACTION ()
 {
+   Response_Detach ();
+
    delete m_pCImpl;
+}
+
+void CLIENT::IACTION::Response_Attach (IRESPONSE* pResponse)
+{
+   Response_Detach ();
+
+   if (pResponse != NULL)
+   {
+      m_pCImpl->m_pResponse_Impl = pResponse->m_pImpl;
+      m_pCImpl->m_pResponse_Impl->Increment ();
+   }
+}
+
+void CLIENT::IACTION::Response_Detach ()
+{
+   if (m_pCImpl->m_pResponse_Impl != NULL)
+   {
+      m_pCImpl->m_pResponse_Impl->Decrement ();
+      m_pCImpl->m_pResponse_Impl = NULL;
+   }
+}
+
+void CLIENT::IACTION::Response_Dispatch (int nType, intptr_t pParam)
+{
+   IRESPONSE* pResponse;
+
+   if (m_pCImpl->m_pResponse_Impl != NULL  &&  (pResponse = m_pCImpl->m_pResponse_Impl->Enter ()) != NULL)
+   {
+      try
+      {
+         pResponse->onResponse (this, nType, pParam);
+      }
+      catch (...)
+      {
+         m_pCImpl->m_pResponse_Impl->Leave ();
+         throw;
+      }
+
+      m_pCImpl->m_pResponse_Impl->Leave ();
+   }
 }
 
 void CLIENT::IACTION::Abort ()

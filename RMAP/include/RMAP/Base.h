@@ -173,6 +173,10 @@ namespace RMAP
             CLIENT*        m_pClient;
             const ACTION*  m_pAction;
 
+            void Response_Attach (IRESPONSE* pResponse);
+            void Response_Detach ();
+            void Response_Dispatch (int nType, intptr_t pParam);
+
          private:
             class CImpl;
             CImpl* m_pCImpl;
@@ -323,7 +327,22 @@ namespace RMAP
       class IRESPONSE
       {
       public:
+         IRESPONSE ();
+         virtual ~IRESPONSE ();
+
          virtual void onResponse (CLIENT::IACTION* pIAction, int nType, intptr_t pParam) = 0;
+
+      protected:
+         void Close_Wait ();
+
+      private:
+         IRESPONSE (const IRESPONSE&)             = delete;
+         IRESPONSE& operator = (const IRESPONSE&) = delete;
+
+         class Impl;
+         Impl* m_pImpl;
+
+         friend class CLIENT::IACTION;
       };
 
       /*******************************************************************************************************************************
