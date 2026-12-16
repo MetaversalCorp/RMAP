@@ -338,7 +338,7 @@ public:
       m_kState (eSTATE::NOTCONNECTED)
    {
       m_bClosing.store (false);
-      m_bQuiesced = false;
+      m_bClose_Wait = false;
       m_pThrControl = new THRCONTROL ();
 
       m_pClient   = new sio::client ();
@@ -350,7 +350,7 @@ public:
 
    ~Impl ()
    {
-      Quiesce ();
+      Close_Wait ();
 
       delete m_pThrControl;
       m_pThrControl = nullptr;
@@ -362,12 +362,12 @@ public:
       m_pClient = nullptr;
    }
 
-   void Quiesce ()
+   void Close_Wait ()
    {
-      if (m_bQuiesced)
+      if (m_bClose_Wait)
          return;
 
-      m_bQuiesced = true;
+      m_bClose_Wait = true;
       m_bClosing.store (true);
 
       // Null every in-flight reply before the socket thread can deliver it
@@ -513,7 +513,7 @@ private:
 
    THRCONTROL*                   m_pThrControl;
    std::atomic<bool>             m_bClosing;
-   bool                          m_bQuiesced;
+   bool                          m_bClose_Wait;
 };
 
 /*******************************************************************************************************************************
@@ -555,9 +555,9 @@ bool NET::Disconnect (ICONTROL* pIControl, bool bVoluntary, bool bDisconnected)
    return bResult;
 }
 
-void NET::Quiesce ()
+void NET::Close_Wait ()
 {
-   m_pImpl->Quiesce ();
+   m_pImpl->Close_Wait ();
 }
 
 bool NET::Send_Request (RMAP::CORE::CLIENT::IACTION* pIAction)

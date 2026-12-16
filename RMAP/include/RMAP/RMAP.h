@@ -61,7 +61,7 @@ namespace RMAP
 
          MEM::MODEL* Model_Open (const std::string &sID_Model, const std::string &sArgs);
          MEM::MODEL* Model_Close (MEM::MODEL* pModel);
-         void Quiesce ();
+         void Close_Wait ();
          bool Login (const std::string &sSession);
          bool Logout ();
 

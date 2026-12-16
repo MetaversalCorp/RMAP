@@ -181,10 +181,10 @@ MEM::MODEL* LNG::Model_Close (MEM::MODEL* pModel)
    return m_pImpl->m_pClient->Model_Close (pModel);
 }
 
-void LNG::Quiesce ()
+void LNG::Close_Wait ()
 {
    if (m_pImpl->m_pClient)
-      m_pImpl->m_pClient->Quiesce ();
+      m_pImpl->m_pClient->Close_Wait ();
 }
 
 bool LNG::Login (const std::string& sSession)

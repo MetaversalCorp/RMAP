@@ -157,7 +157,7 @@ namespace RMAP
 
          bool Connect (const std::string& sEndPoint, ICONTROL* pIControl, bool bVoluntary);
          bool Disconnect (ICONTROL* pIControl, bool bVoluntary, bool bDisconnected);
-         void Quiesce ();
+         void Close_Wait ();
          bool Send_Request (RMAP::CORE::CLIENT::IACTION* pIAction);
 
       private:
@@ -282,7 +282,7 @@ namespace RMAP
          bool     IsLoggedOut () override;
          bool     IsLoggedIn () override;
          bool     SafeKill () override;
-         void     Quiesce () override;
+         void     Close_Wait () override;
 
          bool SocketConnect ();
          bool SocketReconnect ();

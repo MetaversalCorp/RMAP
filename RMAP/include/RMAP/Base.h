@@ -212,7 +212,7 @@ namespace RMAP
          virtual bool      IsLoggedIn () = 0;
          virtual bool      SafeKill () = 0;
          // Drop in-flight replies and close the socket before listeners are destroyed.
-         virtual void      Quiesce () {}
+         virtual void      Close_Wait () {}
 
 #define MV_VDPARAM_VOLUNTARY                              0x00000001
 #define MV_VDPARAM_DISCONNECTED                           0x00000002
