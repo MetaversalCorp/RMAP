@@ -11,6 +11,7 @@
 #include <thread>
 #include <mutex>
 #include <condition_variable>
+#include <atomic>
 
 using namespace RMAP::SVC_SOCKETIO;
 
@@ -25,12 +26,13 @@ class THRCONTROL;
 class IACTIONEX
 {
 public:
-   IACTIONEX (CLIENT::IACTION* pIAction, sio::client* pClient, THRCONTROL* pThrControl);
+   IACTIONEX (CLIENT::IACTION* pIAction, sio::client* pClient, THRCONTROL* pThrControl, std::atomic<bool>* pClosing);
    ~IACTIONEX ();
 
    ordered_json createJson (sio::message::ptr sio);
    bool IsComplete ();
    void Send ();
+   void DropResponse ();
 
 private:
    CLIENT::IACTION*           m_pIAction;
@@ -40,6 +42,7 @@ private:
    bool                       m_bComplete;
 
    THRCONTROL*                m_pThrControl;
+   std::atomic<bool>*         m_pClosing;
 };
 
 class THRCONTROL
@@ -105,9 +108,20 @@ public:
       m_condVar.notify_all ();
    }
 
-   void QueueItem (RMAP::SVC_SOCKETIO::CLIENT::IACTION* pIAction, sio::client* pClient)
+   void DropAll ()
    {
-      IACTIONEX* pIActionEx = new IACTIONEX (pIAction, pClient, this);
+      std::lock_guard<std::recursive_mutex> guard (m_CS_Control);
+
+      for (IACTIONEX* pIActionEx : m_apIActionEx)
+      {
+         if (pIActionEx)
+            pIActionEx->DropResponse ();
+      }
+   }
+
+   void QueueItem (RMAP::SVC_SOCKETIO::CLIENT::IACTION* pIAction, sio::client* pClient, std::atomic<bool>* pClosing)
+   {
+      IACTIONEX* pIActionEx = new IACTIONEX (pIAction, pClient, this, pClosing);
 
       m_CS_Control.lock ();
       {
@@ -130,12 +144,21 @@ private:
    std::vector<IACTIONEX*>       m_apIActionEx;
 };
 
-IACTIONEX::IACTIONEX (CLIENT::IACTION* pIAction, sio::client* pClient, THRCONTROL* pThrControl) :
+IACTIONEX::IACTIONEX (CLIENT::IACTION* pIAction, sio::client* pClient, THRCONTROL* pThrControl, std::atomic<bool>* pClosing) :
    m_pIAction (pIAction),
    m_pClient (pClient),
    m_pThrControl (pThrControl),
-   m_bComplete (false)
+   m_bComplete (false),
+   m_pClosing (pClosing)
 {
+}
+
+void IACTIONEX::DropResponse ()
+{
+   std::lock_guard<std::recursive_mutex> guard (m_CS);
+
+   if (m_pIAction)
+      m_pIAction->DropResponse ();
 }
 
 IACTIONEX::~IACTIONEX ()
@@ -264,16 +287,34 @@ void IACTIONEX::Send ()
             m_pIAction->SetResponse (jResponse);
          }
 
-         // A response the client does not understand must not take the program down.
-         try
+         // A reply that arrives after the caller has been destroyed, or that the
+         // client does not understand, must not take the program down.
+         if (m_pClosing == nullptr  ||  m_pClosing->load () == false)
          {
-            m_pIAction->Response ();
+            try
+            {
+               m_pIAction->Response ();
+            }
+            catch (const std::exception& e)
+            {
+               (void)e;
+            }
+            catch (...)
+            {
+            }
          }
-         catch (const std::exception& e)
+         CLIENT::IACTION* pIActionDone;
+
+         // DropResponse reads m_pIAction under m_CS, so it is cleared there
+         // before the action is deleted.
+         m_CS.lock ();
          {
-            (void)e;
+            pIActionDone = m_pIAction;
+            m_pIAction = nullptr;
          }
-         delete m_pIAction;
+         m_CS.unlock ();
+
+         delete pIActionDone;
 
          m_CS.lock ();
          {
@@ -281,7 +322,8 @@ void IACTIONEX::Send ()
          }
          m_CS.unlock ();
 
-         m_pThrControl->CtlBreak_Thread ();
+         if (m_pClosing == nullptr  ||  m_pClosing->load () == false)
+            m_pThrControl->CtlBreak_Thread ();
       }
    );
 }
@@ -295,6 +337,8 @@ public:
       m_bVoluntary (false),
       m_kState (eSTATE::NOTCONNECTED)
    {
+      m_bClosing.store (false);
+      m_bQuiesced = false;
       m_pThrControl = new THRCONTROL ();
 
       m_pClient   = new sio::client ();
@@ -306,12 +350,33 @@ public:
 
    ~Impl ()
    {
-      delete m_pThrControl;
+      Quiesce ();
 
-      m_pClient->sync_close ();
-      m_pClient->clear_con_listeners ();
+      delete m_pThrControl;
+      m_pThrControl = nullptr;
+
+      if (m_pClient)
+         m_pClient->clear_con_listeners ();
 
       delete m_pClient;
+      m_pClient = nullptr;
+   }
+
+   void Quiesce ()
+   {
+      if (m_bQuiesced)
+         return;
+
+      m_bQuiesced = true;
+      m_bClosing.store (true);
+
+      // Null every in-flight reply before the socket thread can deliver it
+      // into a listener this close is about to destroy.
+      if (m_pThrControl)
+         m_pThrControl->DropAll ();
+
+      if (m_pClient)
+         m_pClient->sync_close ();
    }
 
    void onConnect ()
@@ -429,7 +494,7 @@ public:
 
       if (GetState () == eSTATE::CONNECTED)
       {
-         m_pThrControl->QueueItem (pIAction, m_pClient);
+         m_pThrControl->QueueItem (pIAction, m_pClient, &m_bClosing);
       }
       else bResult = false;
 
@@ -447,6 +512,8 @@ private:
    eSTATE                        m_kState;
 
    THRCONTROL*                   m_pThrControl;
+   std::atomic<bool>             m_bClosing;
+   bool                          m_bQuiesced;
 };
 
 /*******************************************************************************************************************************
@@ -486,6 +553,11 @@ bool NET::Disconnect (ICONTROL* pIControl, bool bVoluntary, bool bDisconnected)
    else bResult = false;
 
    return bResult;
+}
+
+void NET::Quiesce ()
+{
+   m_pImpl->Quiesce ();
 }
 
 bool NET::Send_Request (RMAP::CORE::CLIENT::IACTION* pIAction)

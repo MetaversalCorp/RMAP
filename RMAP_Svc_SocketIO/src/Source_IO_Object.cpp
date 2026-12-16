@@ -24,6 +24,7 @@ public:
 
    ~Impl ()
    {
+      Retire ();
    }
 
    void onResponse (RMAP::CORE::CLIENT::IACTION* pIAction, int nType, intptr_t pParam) override
