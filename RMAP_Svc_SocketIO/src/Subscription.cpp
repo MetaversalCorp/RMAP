@@ -70,7 +70,6 @@ public:
 
    ~Impl ()
    {
-      Retire ();
    }
 
    RMAP::CORE::CLIENT::IACTION* Request (std::string sAction)

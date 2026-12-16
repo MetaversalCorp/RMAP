@@ -40,8 +40,6 @@ public:
 
    intptr_t             m_pParam;
    bool                 m_bSuccess;
-   std::recursive_mutex m_mxResponse;
-   std::shared_ptr<RMAP::CORE::RESPONSE_SLOT> m_pSlot;
 };
 
 /*******************************************************************************************************************************
@@ -121,14 +119,9 @@ bool CLIENT::IACTION::Send (RMAP::CORE::IRESPONSE* pResponse, int nType, intptr_
 
    if (pClientIO->ReadyState () > CLIENT::eSTATE::SOCKETDISCONNECTED)
    {
-      {
-         std::lock_guard<std::recursive_mutex> guard (m_pImpl->m_mxResponse);
-
-         m_pImpl->m_pResponse = pResponse;
-         m_pImpl->m_pSlot     = pResponse ? pResponse->Slot () : nullptr;
-         m_pImpl->m_nType     = nType;
-         m_pImpl->m_pParam    = pParam;
-      }
+      m_pImpl->m_pResponse = pResponse;
+      m_pImpl->m_nType     = nType;
+      m_pImpl->m_pParam    = pParam;
 
       bResult = pClientIO->pNet ()->Send_Request (this);
    }
@@ -174,26 +167,9 @@ void CLIENT::IACTION::SetResponse (ordered_json &jResponse)
 
 void CLIENT::IACTION::Response ()
 {
-   RMAP::CORE::IRESPONSE* pTarget = nullptr;
-
-   if (RMAP::CORE::Response_Enter (m_pImpl->m_pSlot, pTarget))
+   if (m_pImpl->m_pResponse != NULL)
    {
-      pTarget->onResponse (this, m_pImpl->m_nType, m_pImpl->m_pParam);
-      RMAP::CORE::Response_Leave (m_pImpl->m_pSlot);
-   }
-}
-
-void CLIENT::IACTION::DropResponse ()
-{
-   std::lock_guard<std::recursive_mutex> guard (m_pImpl->m_mxResponse);
-
-   m_pImpl->m_pResponse = NULL;
-
-   if (m_pImpl->m_pSlot)
-   {
-      std::lock_guard<std::mutex> slot (m_pImpl->m_pSlot->mx);
-
-      m_pImpl->m_pSlot->pTarget = nullptr;
+      m_pImpl->m_pResponse->onResponse (this, m_pImpl->m_nType, m_pImpl->m_pParam);
    }
 }
 
@@ -353,12 +329,6 @@ bool CLIENT::SafeKill ()
    // this function returns true if the client connection is completely shut down and it is safe to kill the client
 
    return m_pImpl->pControl->SafeKill ();
-}
-
-void CLIENT::Quiesce ()
-{
-   if (m_pImpl->pNet)
-      m_pImpl->pNet->Quiesce ();
 }
 
 // ==========================================================================================================================

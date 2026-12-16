@@ -44,7 +44,6 @@ public:
 
    ~Impl ()
    {
-      Retire ();
    }
 
    int ReadyState ()

@@ -9,13 +9,6 @@
 #ifndef RMAP_CORE_BASE_H
 #define RMAP_CORE_BASE_H
 
-#include <algorithm>
-#include <condition_variable>
-#include <memory>
-#include <mutex>
-#include <thread>
-#include <vector>
-
 namespace RMAP
 {
    namespace CORE
@@ -211,8 +204,6 @@ namespace RMAP
          virtual bool      IsLoggedOut () = 0;
          virtual bool      IsLoggedIn () = 0;
          virtual bool      SafeKill () = 0;
-         // Drop in-flight replies and close the socket before listeners are destroyed.
-         virtual void      Quiesce () {}
 
 #define MV_VDPARAM_VOLUNTARY                              0x00000001
 #define MV_VDPARAM_DISCONNECTED                           0x00000002
@@ -329,107 +320,11 @@ namespace RMAP
          uint32_t dwResult;
       };
 
-      class IRESPONSE;
-      // Shared with in-flight replies. The action holds a copy, so a reply that
-      // arrives after the listener is destroyed does not call into freed memory.
-      struct RESPONSE_SLOT
-      {
-         std::mutex              mx;
-         std::condition_variable cv;
-         std::vector<std::thread::id> aInside;
-         IRESPONSE*              pTarget  = nullptr;
-         bool                    bRetired = false;
-      };
-
       class IRESPONSE
       {
       public:
-         IRESPONSE () :
-            m_pSlot (std::make_shared<RESPONSE_SLOT> ())
-         {
-            m_pSlot->pTarget = this;
-         }
-
-         IRESPONSE (const IRESPONSE&) = delete;
-         IRESPONSE& operator = (const IRESPONSE&) = delete;
-
-         virtual ~IRESPONSE ()
-         {
-            Retire ();
-         }
-
          virtual void onResponse (CLIENT::IACTION* pIAction, int nType, intptr_t pParam) = 0;
-
-         const std::shared_ptr<RESPONSE_SLOT>& Slot () const { return m_pSlot; }
-
-      protected:
-         // Null the target and wait until a reply already inside onResponse
-         // has left. Call at the start of a derived destructor.
-         void Retire ()
-         {
-            if (m_pSlot == nullptr)
-               return;
-
-            std::unique_lock<std::mutex> lock (m_pSlot->mx);
-
-            if (m_pSlot->bRetired)
-               return;
-
-            m_pSlot->bRetired = true;
-            m_pSlot->pTarget  = nullptr;
-
-            // A reply already inside onResponse on this thread is the caller.
-            // Waiting for it would deadlock. Any other thread is waited out.
-            m_pSlot->cv.wait (lock, [this] ()
-            {
-               bool bOthers = false;
-
-               for (const std::thread::id& id : m_pSlot->aInside)
-                  bOthers = bOthers  ||  id != std::this_thread::get_id ();
-
-               return bOthers == false;
-            });
-         }
-
-      private:
-         std::shared_ptr<RESPONSE_SLOT> m_pSlot;
       };
-
-      inline bool Response_Enter (const std::shared_ptr<RESPONSE_SLOT>& pSlot, IRESPONSE*& pTarget)
-      {
-         bool bEntered = false;
-
-         pTarget = nullptr;
-
-         if (pSlot != nullptr)
-         {
-            std::lock_guard<std::mutex> lock (pSlot->mx);
-
-            if (pSlot->pTarget != nullptr)
-            {
-               pSlot->aInside.push_back (std::this_thread::get_id ());
-               pTarget = pSlot->pTarget;
-               bEntered = true;
-            }
-         }
-
-         return bEntered;
-      }
-
-      inline void Response_Leave (const std::shared_ptr<RESPONSE_SLOT>& pSlot)
-      {
-         if (pSlot != nullptr)
-         {
-            std::lock_guard<std::mutex> lock (pSlot->mx);
-
-            std::vector<std::thread::id>::iterator it = std::find (pSlot->aInside.begin (), pSlot->aInside.end (), std::this_thread::get_id ());
-
-            if (it != pSlot->aInside.end ())
-               pSlot->aInside.erase (it);
-
-            pSlot->cv.notify_all ();
-         }
-      }
 
       /*******************************************************************************************************************************
       **                                                 Service                                                                    **
