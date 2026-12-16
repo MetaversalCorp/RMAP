@@ -355,10 +355,10 @@ bool CLIENT::SafeKill ()
    return m_pImpl->pControl->SafeKill ();
 }
 
-void CLIENT::Close_Wait ()
+void CLIENT::Quiesce ()
 {
    if (m_pImpl->pNet)
-      m_pImpl->pNet->Close_Wait ();
+      m_pImpl->pNet->Quiesce ();
 }
 
 // ==========================================================================================================================
