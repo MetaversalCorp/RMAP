@@ -50,8 +50,8 @@ namespace RMAP
          uint8_t  Read_BYTE ();
          uint8_t  Read_Pad (int nSize);
 
-         uint32_t Read_TIMEX ();
-         uint64_t Read_TIME ();
+         int32_t  Read_TIMEX ();
+         int64_t  Read_TIME ();
          uint64_t Read_EVENT ();
 
          std::string  Read_String (int nSize);
@@ -100,36 +100,22 @@ namespace RMAP
          uint64_t twEventIz;
       };
       
-      class xTIME
+      class TIME
       {
       public:
          class ITIME
          {
          public:
-            virtual void Tick (TIME tmSystem_Current) = 0;
+            virtual void Tick (std::int64_t wtSystem_Current) = 0;
          };
 
       public:
-         xTIME (ITIME* pITime);
-         virtual ~xTIME ();
+         TIME (ITIME* pITime);
+         virtual ~TIME ();
 
-         std::uint64_t ToPosixTime (TIME tmValue);
-         TIME          FromPosixTime (std::uint64_t ptValue);
+         std::int64_t Current ();
 
-         // --------------------------------------------------------------------------------------------------------------------------
-
-//         bool ToSystemTime (TIME tmValue, int* pdtResult);
-//         int FromSystemTime (int dtValue);
-
-         // --------------------------------------------------------------------------------------------------------------------------
-
-         TIMEX ToTimex (TIME tmBase, TIME tmOffset);
-         TIME  FromTimex (TIME tmBase, TIMEX txOffset);
-
-         TIME ConvertTimex (TIME tmBaseTo, TIME tmBaseFrom, TIMEX txOffset);
-         TIME Current ();
-
-         TIMEX Currentx (TIME tmBase);
+         bool Currentx (std::int64_t wtBase, std::int32_t& wtx);
 
       private:
          bool onTimeout (bool bInterrupt);
@@ -261,7 +247,7 @@ namespace RMAP
          typedef struct
          {
             bool                                   bInitialize;
-            int                                    txServer;
+            int                                    wtxServer;
             int                                    nTotal;
             int                                    nCount;
          }
@@ -334,14 +320,14 @@ namespace RMAP
          bool Connected (CLIENT* pClient);
          void Disconnected (CLIENT* pClient);
 
-         TIME Time_Server ();
-         void Time_Server (TIME tmServer_Current);
+         std::int64_t Time_Server ();
+         void Time_Server (std::int64_t wtServer_Current);
 
-         TIME Time_ServerLast ();
-         void Time_ServerLast (TIME tmServer_Last);
+         std::int64_t Time_ServerLast ();
+         void Time_ServerLast (std::int64_t wtServer_Last);
 
          void Time_Latency (int nMilliseconds);
-         void Time_Sync (TIME tmServer);
+         void Time_Sync (std::int64_t wtServer);
          bool Exec ();
 
          bool PreKill ();

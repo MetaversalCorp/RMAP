@@ -34,6 +34,7 @@ RMAP/
       boringssl/             BoringSSL (compiled from source into static libcrypto/libssl)
       curl/                  libcurl (compiled from source into a static libcurl)
       socketio/              socket.io-client-cpp (compiled from source into static sioclient_tls)
+      eclips3/               Eclips3 (compiled from source into a static Eclips3)
   RMAP_Svc_SB/             SB service module
     CMakeLists.txt         Service project (OBJECT library folded into RMAP.lib)
     include/RMAP_Svc_SB/   Public header
@@ -68,17 +69,17 @@ generated solution.
 | **NASM** | building BoringSSL on Windows (x86/x64) | `winget install NASM.NASM`. Winget installs it under `%LOCALAPPDATA%\bin\NASM`, which is not on `PATH` by default — the build looks there and in `%ProgramFiles%\NASM` automatically. Not needed on Apple Silicon. |
 
 The three header-only dependencies (nlohmann_json, asio, websocketpp) require no
-extra tools. Three dependencies are compiled from source: BoringSSL, libcurl, and
-socket.io-client-cpp. Only BoringSSL adds toolchain requirements (Go, plus NASM on
-Windows) — libcurl and socket.io-client-cpp build with just the C/C++ compiler
+extra tools. Four dependencies are compiled from source: BoringSSL, libcurl,
+socket.io-client-cpp, and Eclips3. Only BoringSSL adds toolchain requirements (Go, plus NASM on
+Windows) — libcurl, socket.io-client-cpp, and Eclips3 build with just the C/C++ compiler
 (socket.io pulls its own git submodules at fetch time). libcurl on Windows uses
 the OS's Schannel TLS so it needs no BoringSSL; socket.io-client-cpp's TLS path
 has no Schannel backend, so it uses BoringSSL on every platform. Perl is **not**
 required (modern BoringSSL uses Go for its assembly generation). To skip
 BoringSSL's toolchain entirely, provide an external copy via
-`RMAP_USE_SYSTEM_BORINGSSL=ON` (see Options); libcurl and socket.io-client-cpp can
-likewise be supplied externally with `RMAP_USE_SYSTEM_CURL=ON` /
-`RMAP_USE_SYSTEM_SIOCLIENT=ON`.
+`RMAP_USE_SYSTEM_BORINGSSL=ON` (see Options); libcurl, socket.io-client-cpp, and
+Eclips3 can likewise be supplied externally with `RMAP_USE_SYSTEM_CURL=ON` /
+`RMAP_USE_SYSTEM_SIOCLIENT=ON` / `RMAP_USE_SYSTEM_ECLIPS3=ON`.
 
 ### Visual Studio (Windows)
 
@@ -128,12 +129,13 @@ cmake --preset vs2022 -DRMAP_BUILD_SVC_REST=OFF
 | `RMAP_USE_SYSTEM_BORINGSSL`  | `OFF`   | `ON` uses an external BoringSSL instead of building it from source (skips the Go/NASM toolchain). |
 | `RMAP_USE_SYSTEM_CURL`       | `OFF`   | `ON` uses an external libcurl instead of building it from source.                                |
 | `RMAP_USE_SYSTEM_SIOCLIENT`  | `OFF`   | `ON` uses an external socket.io-client-cpp instead of building it from source.                    |
+| `RMAP_USE_SYSTEM_ECLIPS3`    | `OFF`   | `ON` uses an external Eclips3 (`RMAP_SYSTEM_ECLIPS3_ROOT`) instead of building it from source.    |
 
 ## Dependencies
 
 All dependencies are pulled from git at build time into `RMAP/third_party/` (not
 committed). The three header-only libraries just add an include directory;
-BoringSSL, libcurl, and socket.io-client-cpp are compiled from source. Each has a
+BoringSSL, libcurl, socket.io-client-cpp, and Eclips3 are compiled from source. Each has a
 `RMAP_USE_SYSTEM_*` option to consume an external copy instead (see Options).
 
 - [nlohmann_json](https://github.com/nlohmann/json) 3.11.3 — header-only; used in
@@ -193,6 +195,13 @@ BoringSSL, libcurl, and socket.io-client-cpp are compiled from source. Each has 
   Linked **PRIVATE**; a final executable that links RMAP must also link
   `sioclient_tls` (see below). `RMAP_USE_SYSTEM_SIOCLIENT=ON` uses an external copy
   instead.
+- [Eclips3](https://github.com/MetaversalCorp/Eclips3) (`main`) - **compiled from
+  source**, not header-only; the SB module's clock reads the time and converts
+  between Unix time and server ticks with it (`Time.cpp`). Built into a static `Eclips3` via its own CMake build
+  (tests off) and fetched into `RMAP/third_party/eclips3/`. Linked **PRIVATE**; a
+  final executable that links RMAP must also link `Eclips3` (see below).
+  `RMAP_USE_SYSTEM_ECLIPS3=ON` uses the install tree named by
+  `RMAP_SYSTEM_ECLIPS3_ROOT` instead.
 
 ## Using RMAP from CMake
 
@@ -209,7 +218,7 @@ If RMAP was built with `RMAP_USE_SYSTEM_JSON=ON`, its package config pulls in
 
 ### Linking the compiled dependencies
 
-BoringSSL, libcurl, and socket.io-client-cpp are linked **PRIVATE** into RMAP and
+BoringSSL, libcurl, socket.io-client-cpp, and Eclips3 are linked **PRIVATE** into RMAP and
 are not re-exported. Because `RMAP.lib` is a *static* archive, its private
 dependencies are not resolved until the final link of an executable (or shared
 library). A downstream target that links `RMAP::RMAP` must therefore also link:
@@ -222,6 +231,7 @@ library). A downstream target that links `RMAP::RMAP` must therefore also link:
 - The static `sioclient_tls`. Its TLS is backed by BoringSSL (already listed
   above) on every platform, and it uses the same Windows socket libs
   (`ws2_32`/`crypt32`).
+- The static `Eclips3` (no system libs).
 
 asio and websocketpp are header-only and add no link requirement.
 

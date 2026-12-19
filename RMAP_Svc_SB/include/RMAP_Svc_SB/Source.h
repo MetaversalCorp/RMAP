@@ -31,7 +31,7 @@ namespace RMAP
 
          static FACTORY* factory ();
 
-         void Tick (int uCode, TIME tmServer);
+         void Tick (int uCode, std::int64_t wtServer);
 
       private:
          class Impl;
@@ -44,7 +44,7 @@ namespace RMAP
          typedef struct
          {
             int                           uCode;
-            TIME                          tmServer;
+            std::int64_t                  wtServer;
          }
          NOTIFYPARAM;
 
@@ -79,7 +79,7 @@ namespace RMAP
 
          // ===== Public Methods =====================================================================================================
 
-         void Tick (int uCode, TIME tmServer);
+         void Tick (int uCode, std::int64_t wtServer);
       };
 
       //----------------------------------------------------------

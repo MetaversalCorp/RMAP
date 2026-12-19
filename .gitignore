@@ -30,6 +30,9 @@ x64/
 # socket.io-client-cpp fetched + built from git at build time (not committed)
 /RMAP/third_party/socketio/
 
+# Eclips3 fetched + built from git at build time (not committed)
+/RMAP/third_party/eclips3/
+
 # IDE / editor
 *.user
 .vs/

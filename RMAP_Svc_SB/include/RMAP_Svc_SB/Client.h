@@ -227,7 +227,7 @@ namespace RMAP
 
          void Progress (RMAP::CORE::PROGRESS* pProgress);
 
-         void Tick (int uCode, TIME tmServer);
+         void Tick (int uCode, std::int64_t wtServer);
 
          // ===== Public Methods =====================================================================================================
 
@@ -272,8 +272,8 @@ namespace RMAP
 
          // ==========================================================================================================================
 
-         TIME Time_Current ();
-         TIME Time_Server ();
+         std::int64_t Time_Current ();
+         std::int64_t Time_Server ();
 
          // ===== INET Methods ====================================================================================================
 
@@ -283,7 +283,7 @@ namespace RMAP
 
          bool SafeKill () override;
 
-         TIME tmCurrent;
+         std::int64_t wtCurrent;
 
          void SetAttemptState (int nReadyState);
 
@@ -376,7 +376,7 @@ namespace RMAP
             uint64_t                            twEventIz;
             uint16_t                            wEventTypeIx;
             uint16_t                            wSize;
-            TIMEX                               txStamp;
+            std::int32_t                        wtxStamp;
 
             std::vector<uint8_t>                pData;
          };
@@ -392,7 +392,7 @@ namespace RMAP
 
       private:
          int Event_Refresh_Object (RMAP::CORE::SOURCE* pObject, BYTESTREAM* ByteStream);
-         int Event_Refresh (TIME tmBase, BYTESTREAM* ByteStream);
+         int Event_Refresh (std::int64_t wtBase, BYTESTREAM* ByteStream);
 
          BYTESTREAM* m_pByteStream;
 

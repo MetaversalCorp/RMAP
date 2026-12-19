@@ -129,8 +129,8 @@ bool BYTESTREAM::EOS ()
    return (m_pImpl->m_nOffset == m_pImpl->m_abBuffer.size ());
 }
 
-uint32_t BYTESTREAM::Read_TIMEX () { return Read_DWORD (); }
-uint64_t BYTESTREAM::Read_TIME ()  { return Read_QWORD (); }
+int32_t  BYTESTREAM::Read_TIMEX () { return (int32_t) Read_DWORD (); }
+int64_t  BYTESTREAM::Read_TIME ()  { return (int64_t) Read_QWORD (); }
 uint64_t BYTESTREAM::Read_EVENT () { return Read_QWORD (); }
 
 uint64_t BYTESTREAM::Read_QWORD ()

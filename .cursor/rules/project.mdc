@@ -50,7 +50,7 @@ DavidSr is doing this source migration himself (he said "let ME fix it"). Progre
 the `pch.h` `<MVMF.h>`/`<MVSB.h>` includes were resolved by him, and `LibraryMVSB.cpp/.h`
 were **renamed to `Library.cpp/.h`** (agent synced the `CMakeLists.txt` file list to match).
 The migration is **not complete**: the SB source still contains stale `MVMF`, `MV::`,
-`SB_OBJECT`, `REFERENCE`, `FACTORY`, `MAP`, `PLUGIN`, `ITIME`/`xTIME`, `LIBRARY` symbols
+`SB_OBJECT`, `REFERENCE`, `FACTORY`, `MAP`, `PLUGIN`, `ITIME`/`TIME`, `LIBRARY` symbols
 (seen in `Library.h` and `base/Source_SB_Object.cpp` compile errors). That source migration
 is the current blocker to compiling the SB module (see Open Questions). All CMake-side
 issues for SB are resolved.
@@ -617,7 +617,7 @@ NOT restored.
   fully working (configure/generate succeed, `pch.h` and other `src/` headers resolve from
   every subfolder). The remaining blocker is stale old-codebase symbols in the SB source:
   the `MV::` namespace, `MVMF`/`MVSB`, and `SB_*`-era class names (`SB_OBJECT`, `REFERENCE`,
-  `FACTORY`, `MAP`, `PLUGIN`, `ITIME`/`xTIME`, `LIBRARY`) seen as compile errors in
+  `FACTORY`, `MAP`, `PLUGIN`, `ITIME`/`TIME`, `LIBRARY`) seen as compile errors in
   `src/Library.h` and `src/base/Source_SB_Object.cpp`. These must be migrated to the
   RMAP-era equivalents - NOT wired as external deps. DavidSr is doing this himself; he has
   already fixed the `pch.h` includes and renamed `LibraryMVSB.*` -> `Library.*`. Verify

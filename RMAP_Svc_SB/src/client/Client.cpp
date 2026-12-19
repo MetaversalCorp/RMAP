@@ -336,7 +336,7 @@ public:
 CLIENT::CLIENT (IREFERENCE* pReference, RMAP::CORE::SERVICE* pService) :
    RMAP::CORE::CLIENT (pReference, pService)
 {
-   tmCurrent = 0; // is this used by anyone?
+   wtCurrent = 0; // is this used by anyone?
 
    m_pImpl = new Impl (this);
    m_pImpl->Init ();
@@ -411,7 +411,7 @@ void CLIENT::Progress (RMAP::CORE::PROGRESS* pProgress)
    }
 }
 
-void CLIENT::Tick (int uCode, TIME tmServer)
+void CLIENT::Tick (int uCode, std::int64_t wtServer)
 {
    RMAP::CORE::SOURCE* pSource = Source (MV_SERVICE_OBJECT_TIME); // this is pSession.pSource
 
@@ -419,7 +419,7 @@ void CLIENT::Tick (int uCode, TIME tmServer)
    {
       SB_SBTIME* pSourceSB = dynamic_cast<SB_SBTIME*> (pSource);
 
-      pSourceSB->Tick (uCode, tmServer);
+      pSourceSB->Tick (uCode, wtServer);
    }
 }
 
@@ -607,12 +607,12 @@ RMAP::CORE::CLIENT::IACTION* CLIENT::Request (const RMAP::CORE::CLIENT::ACTION* 
 
 // ==========================================================================================================================
 
-TIME CLIENT::Time_Current ()
+std::int64_t CLIENT::Time_Current ()
 {
    return g_pTime->Current ();
 }
 
-TIME CLIENT::Time_Server ()
+std::int64_t CLIENT::Time_Server ()
 {
    SERVICE* pServiceSB = dynamic_cast<SERVICE*> (pService ());
 

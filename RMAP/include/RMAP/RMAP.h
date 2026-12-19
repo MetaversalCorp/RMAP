@@ -20,9 +20,6 @@
 #include <nlohmann/json.hpp>
 using ordered_json = nlohmann::ordered_json;
 
-typedef std::uint64_t TIME, * PTIME;
-typedef std::uint32_t TIMEX, * PTIMEX;
-
 #include "Utils.h"
 #include "Base.h"
 #include "App.h"
