@@ -499,8 +499,9 @@ public:
          { "PERCENT",  MAP::Impl::eTYPE::NUMBER_SIGNED   | (4 << 4) }, // MAP::aFieldTypes["INT"];
          { "MONEY",    MAP::Impl::eTYPE::NUMBER_SIGNED   | (4 << 4) }, // MAP::aFieldTypes["INT"];
          { "LMONEY",   MAP::Impl::eTYPE::NUMBER_SIGNED   | (8 << 4) }, // MAP::aFieldTypes["DINT"];
-         { "TIMEX",    MAP::Impl::eTYPE::NUMBER_SIGNED   | (4 << 4) }, // MAP::aFieldTypes["INT"];
-         { "TIME",     MAP::Impl::eTYPE::NUMBER_SIGNED   | (8 << 4) }, // MAP::aFieldTypes["DINT"];
+         { "WTIMEX",   MAP::Impl::eTYPE::NUMBER_SIGNED   | (4 << 4) }, // MAP::aFieldTypes["INT"];
+         { "WTIME",    MAP::Impl::eTYPE::NUMBER_SIGNED   | (8 << 4) }, // MAP::aFieldTypes["DINT"];
+         { "DTTIMEX",  MAP::Impl::eTYPE::NUMBER_SIGNED   | (8 << 4) }, // MAP::aFieldTypes["DINT"];
          { "EVENT",    MAP::Impl::eTYPE::NUMBER_UNSIGNED | (8 << 4) }, // MAP::aFieldTypes["QWORD"];
       };
 

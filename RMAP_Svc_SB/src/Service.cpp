@@ -357,13 +357,13 @@ bool SE_Tick (RMAP::CORE::SERVICE* pService, void* pParam)
 
       std::int64_t wtServer_Last = pServiceSB->Time_ServerLast ();
 
-      if ((wtServer_Last / TIMEX_SECOND) != (Data.wtServer_Current / TIMEX_SECOND))
+      if ((wtServer_Last / WTIMEX_SECOND) != (Data.wtServer_Current / WTIMEX_SECOND))
       {
-         if ((wtServer_Last / TIMEX_MINUTE) != (Data.wtServer_Current / TIMEX_MINUTE))
+         if ((wtServer_Last / WTIMEX_MINUTE) != (Data.wtServer_Current / WTIMEX_MINUTE))
          {
-            if ((wtServer_Last / TIMEX_HOUR) != (Data.wtServer_Current / TIMEX_HOUR))
+            if ((wtServer_Last / WTIMEX_HOUR) != (Data.wtServer_Current / WTIMEX_HOUR))
             {
-               if ((wtServer_Last / TIMEX_DAY) != (Data.wtServer_Current / TIMEX_DAY))
+               if ((wtServer_Last / WTIMEX_DAY) != (Data.wtServer_Current / WTIMEX_DAY))
                {
                   Data.uCode = SERVICE::eTIME::DAY;
                }

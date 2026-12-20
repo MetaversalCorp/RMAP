@@ -48,10 +48,10 @@
 
 #define SBD_CLIENTSESSION_NULL                             0
 
-#define TIMEX_SECOND                                       0x00000040 // 0x00000040
-#define TIMEX_MINUTE                                       0x00000F00 // 0x00000F00
-#define TIMEX_HOUR                                         0x00038400 // 0x00038400
-#define TIMEX_DAY                                          0x00546000 // 0x00546000
+#define WTIMEX_SECOND                                      0x00000040 // 0x00000040
+#define WTIMEX_MINUTE                                      0x00000F00 // 0x00000F00
+#define WTIMEX_HOUR                                        0x00038400 // 0x00038400
+#define WTIMEX_DAY                                         0x00546000 // 0x00546000
 
 #define SBA_SUBSCRIBE_STATE_RESET                          0xFFFE // (WORD)(-2)
 #define SBA_SUBSCRIBE_STATE_REMOVE                         0xFFFF // (WORD)(-1)

@@ -50,8 +50,8 @@ namespace RMAP
          uint8_t  Read_BYTE ();
          uint8_t  Read_Pad (int nSize);
 
-         int32_t  Read_TIMEX ();
-         int64_t  Read_TIME ();
+         int32_t  Read_WTIMEX ();
+         int64_t  Read_WTIME ();
          uint64_t Read_EVENT ();
 
          std::string  Read_String (int nSize);
