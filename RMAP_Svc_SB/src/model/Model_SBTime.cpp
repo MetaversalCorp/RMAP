@@ -69,12 +69,12 @@ RMAP::CORE::MODEL::FACTORY* SBTIME::factory ()
    return new FACTORY ("SBTime");
 }
 
-void SBTIME::Tick (int uCode, TIME tmServer)
+void SBTIME::Tick (int uCode, std::int64_t wtServer)
 {
    NOTIFYPARAM np;
 
    np.uCode    = uCode;
-   np.tmServer = tmServer;
+   np.wtServer = wtServer;
 
    Emit ("onTick", &np);
 }

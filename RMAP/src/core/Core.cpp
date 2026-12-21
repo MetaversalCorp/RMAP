@@ -35,8 +35,7 @@ class APP::Impl
 {
 public:
    Impl (std::string sZone) :
-      m_bShutdown (false),
-      m_pLogger (nullptr)
+      m_bShutdown (false)
    {
       pRegistry = new REGISTRY (sZone);
 
@@ -107,7 +106,7 @@ public:
    COLLECTION<LNG*, LNG*>* cpLnG;
    REGISTRY* pRegistry;
 
-   LOGGER*                                m_pLogger;
+   LOGGER*                                m_pLogger = NULL;
 
    static APP* pInstance;
    static std::mutex CS;

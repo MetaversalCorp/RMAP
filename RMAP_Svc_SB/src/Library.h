@@ -6,12 +6,12 @@
 **                              Copyright 2014-2024 Metaversal Corporation. All rights reserved.                              **
 *******************************************************************************************************************************/
 
-extern RMAP::SVC_SB::xTIME* g_pTime;
+extern RMAP::SVC_SB::TIME* g_pTime;
 
-class ITIME_SERVICE : public RMAP::SVC_SB::xTIME::ITIME
+class ITIME_SERVICE : public RMAP::SVC_SB::TIME::ITIME
 {
 public:
-   void Tick (TIME tmSystem_Current) override;
+   void Tick (std::int64_t wtSystem_Current) override;
 };
 
 class LibrarySVC_SB : public RMAP::CORE::LIBRARY

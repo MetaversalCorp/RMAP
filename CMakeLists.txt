@@ -575,6 +575,62 @@ else()
 endif()
 
 # ---------------------------------------------------------------------------
+# Eclips3 (COMPILED - not header-only). Geometry and time library; the SB
+# module's clock reads the time and converts between Unix time and server
+# ticks with it (Time.cpp). Built
+# from source into a static lib via its own CMake build. Linked PRIVATE
+# (internal use; kept out of RMAP's public API and export set), with a
+# build-only PUBLIC include so the service OBJECT libs compile against
+# <Eclips3/...>.
+# RMAP_USE_SYSTEM_ECLIPS3=OFF -> git-clone + build at build time into
+#    RMAP/third_party/eclips3 (not committed).
+# RMAP_USE_SYSTEM_ECLIPS3=ON  -> the parent build's install tree, via
+#    RMAP_SYSTEM_ECLIPS3_ROOT (contains include/ and lib/).
+# ---------------------------------------------------------------------------
+
+option(RMAP_USE_SYSTEM_ECLIPS3 "Use an external Eclips3 instead of the git-built copy" OFF)
+set(RMAP_SYSTEM_ECLIPS3_ROOT "" CACHE PATH "Install tree of a prebuilt Eclips3 (when RMAP_USE_SYSTEM_ECLIPS3=ON)")
+
+if(NOT RMAP_USE_SYSTEM_ECLIPS3)
+   include(ExternalProject)
+
+   set(RMAP_ECLIPS3_DIR    "${CMAKE_CURRENT_SOURCE_DIR}/RMAP/third_party/eclips3")
+   set(RMAP_ECLIPS3_PREFIX "${CMAKE_CURRENT_BINARY_DIR}/eclips3/$<CONFIG>")
+
+   if(EXISTS "${RMAP_ECLIPS3_DIR}/.git")
+      set(_eclips3_git_args)
+   else()
+      set(_eclips3_git_args
+         GIT_REPOSITORY https://github.com/MetaversalCorp/Eclips3.git
+         GIT_TAG        main
+         GIT_SHALLOW    ON)
+   endif()
+
+   ExternalProject_Add(eclips3_build
+      ${_eclips3_git_args}
+      SOURCE_DIR "${RMAP_ECLIPS3_DIR}"
+      BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/eclips3/build"
+      UPDATE_DISCONNECTED ON
+      CMAKE_ARGS
+         -DCMAKE_INSTALL_PREFIX=${RMAP_ECLIPS3_PREFIX}
+         -DCMAKE_BUILD_TYPE=$<CONFIG>
+         -DECLIPS3_BUILD_TESTS=OFF
+      BUILD_COMMAND   ${CMAKE_COMMAND} --build   <BINARY_DIR> --config $<CONFIG>
+      INSTALL_COMMAND ${CMAKE_COMMAND} --install <BINARY_DIR> --config $<CONFIG>
+      BUILD_BYPRODUCTS "${RMAP_ECLIPS3_PREFIX}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}Eclips3${CMAKE_STATIC_LIBRARY_SUFFIX}")
+
+   add_dependencies(RMAP eclips3_build)
+else()
+   set(RMAP_ECLIPS3_PREFIX "${RMAP_SYSTEM_ECLIPS3_ROOT}")
+endif()
+
+target_include_directories(RMAP PUBLIC
+   $<BUILD_INTERFACE:${RMAP_ECLIPS3_PREFIX}/include>)
+
+target_link_libraries(RMAP PRIVATE
+   "${RMAP_ECLIPS3_PREFIX}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}Eclips3${CMAKE_STATIC_LIBRARY_SUFFIX}")
+
+# ---------------------------------------------------------------------------
 # Fetched third-party headers are pulled at build time by ExternalProject and
 # consumed transitively (via RMAP's include dirs) by the service OBJECT
 # libraries, which compile BEFORE RMAP (their objects fold into it). Only RMAP
@@ -585,7 +641,7 @@ endif()
 
 foreach(_svc RMAP_Svc_SB RMAP_Svc_Rest RMAP_Svc_SocketIO)
    if(TARGET ${_svc})
-      foreach(_dep nlohmann_json_fetch asio_fetch websocketpp_fetch boringssl_build curl_build sioclient_build)
+      foreach(_dep nlohmann_json_fetch asio_fetch websocketpp_fetch boringssl_build curl_build sioclient_build eclips3_build)
          if(TARGET ${_dep})
             add_dependencies(${_svc} ${_dep})
          endif()

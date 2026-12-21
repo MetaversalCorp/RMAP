@@ -87,16 +87,16 @@ public:
    {
       NetSettings = pReference->NetSettings;
 
-      tmServer_Current = 0;
-      tmServer_Last = 0;
+      wtServer_Current = 0;
+      wtServer_Last = 0;
 
       Delta.bInitialize    = true;
-      Delta.txServer       = 0;     // current calculated delta
+      Delta.wtxServer      = 0;     // current calculated delta
       Delta.nTotal         = 0;     // accumulated time (in time ticks) of deltas from server time
       Delta.nCount         = 0;     // accumulated number of deltas from server time
 
       Latency.bInitialize  = true;
-      Latency.txServer     = 2;     // current calculated latency (initially set to 31.25ms)
+      Latency.wtxServer    = 2;     // current calculated latency (initially set to 31.25ms)
       Latency.nTotal       = 0;     // accumulated time (in milliseconds) of actions sent to the server
       Latency.nCount       = 0;     // accumulated number of actions sent to the server
    }
@@ -105,9 +105,9 @@ public:
    {
    }
 
-   NETSETTINGS NetSettings;
-   TIME        tmServer_Current;
-   TIME        tmServer_Last;
+   NETSETTINGS  NetSettings;
+   std::int64_t wtServer_Current;
+   std::int64_t wtServer_Last;
 
    SERVICE_TIMEDATA   Delta;
    SERVICE_TIMEDATA   Latency;
@@ -174,24 +174,24 @@ void SERVICE::Disconnected (CLIENT* pClient)
 
 // ==========================================================================================================================
 
-TIME SERVICE::Time_Server ()
+std::int64_t SERVICE::Time_Server ()
 {
-   return m_pImpl->tmServer_Current;
+   return m_pImpl->wtServer_Current;
 }
 
-void SERVICE::Time_Server (TIME tmServer_Current)
+void SERVICE::Time_Server (std::int64_t wtServer_Current)
 {
-   m_pImpl->tmServer_Current = tmServer_Current;
+   m_pImpl->wtServer_Current = wtServer_Current;
 }
 
-TIME SERVICE::Time_ServerLast ()
+std::int64_t SERVICE::Time_ServerLast ()
 {
-   return m_pImpl->tmServer_Last;
+   return m_pImpl->wtServer_Last;
 }
 
-void SERVICE::Time_ServerLast (TIME tmServer_Last)
+void SERVICE::Time_ServerLast (std::int64_t wtServer_Last)
 {
-   m_pImpl->tmServer_Last = tmServer_Last;
+   m_pImpl->wtServer_Last = wtServer_Last;
 }
 
 void SERVICE::Time_Latency (int nMilliseconds)
@@ -202,23 +202,23 @@ void SERVICE::Time_Latency (int nMilliseconds)
    m_pImpl->Latency.nCount += 1;
 }
 
-void SERVICE::Time_Sync (TIME tmServer)
+void SERVICE::Time_Sync (std::int64_t wtServer)
 {
-   tmServer += m_pImpl->Latency.txServer;
+   wtServer += m_pImpl->Latency.wtxServer;
 
-   TIME tmSystem_Current = g_pTime->Current ();
+   std::int64_t wtSystem_Current = g_pTime->Current ();
 
-   TIMEX txDelta = (TIMEX)(tmServer - tmSystem_Current);
+   std::int32_t wtxDelta = (std::int32_t)(wtServer - wtSystem_Current);
 
-   m_pImpl->Delta.nTotal += txDelta;
+   m_pImpl->Delta.nTotal += wtxDelta;
    m_pImpl->Delta.nCount += 1;
 
    if (m_pImpl->Delta.bInitialize)
    {
-      m_pImpl->Delta.txServer = txDelta;
+      m_pImpl->Delta.wtxServer = wtxDelta;
       m_pImpl->Delta.bInitialize = false;
 
-      m_pImpl->tmServer_Current = tmSystem_Current + m_pImpl->Delta.txServer;
+      m_pImpl->wtServer_Current = wtSystem_Current + m_pImpl->Delta.wtxServer;
    }
 }
 
@@ -277,7 +277,7 @@ void SERVICE::SetTimeData (SERVICE_TIMEDATA* pTimeData, eTIMEDATA eType)
 typedef struct
 {
    int                                uCode;
-   TIME                               tmServer_Current;
+   std::int64_t                       wtServer_Current;
 }
 CLIENTENUM_DATA;
 
@@ -286,15 +286,15 @@ bool SBClient_Enum (RMAP::CORE::CLIENT* pClient, void* pvParam)
    CLIENT* pClientSB = dynamic_cast<CLIENT*> (pClient);
    CLIENTENUM_DATA* pData = (CLIENTENUM_DATA*)pvParam;
 
-   pClientSB->Tick (pData->uCode, pData->tmServer_Current);
+   pClientSB->Tick (pData->uCode, pData->wtServer_Current);
 
    return true;
 }
 
 bool SE_Tick (RMAP::CORE::SERVICE* pService, void* pParam)
 {
-   int tmSystem_Current = *((int *)pParam);
-   double txAverage;
+   int wtSystem_Current = *((int *)pParam);
+   double wtxAverage;
    SERVICE::SERVICE_TIMEDATA Latency, Delta;
    SERVICE* pServiceSB = dynamic_cast<SERVICE*> (pService);
    CLIENTENUM_DATA Data;
@@ -306,21 +306,21 @@ bool SE_Tick (RMAP::CORE::SERVICE* pService, void* pParam)
 
    if (Latency.nCount >= 256 || (Latency.nCount >= 4 && Latency.bInitialize))
    {
-      txAverage = Latency.nTotal / Latency.nCount;
-      txAverage *= 64;
-      txAverage /= 1000;
-      txAverage /= 2;          // one way latency is half the rount trip
+      wtxAverage = Latency.nTotal / Latency.nCount;
+      wtxAverage *= 64;
+      wtxAverage /= 1000;
+      wtxAverage /= 2;          // one way latency is half the rount trip
 
       if (Latency.bInitialize)
       {
-         Latency.txServer = (int)round (txAverage);
+         Latency.wtxServer = (int)round (wtxAverage);
 
          if (Latency.nCount >= 256)
             Latency.bInitialize = false;
       }
       else
       {
-         Latency.txServer = (int)round ((3 * (double)Latency.txServer + txAverage) / 4);
+         Latency.wtxServer = (int)round ((3 * (double)Latency.wtxServer + wtxAverage) / 4);
 
          Latency.nTotal = 0;
          Latency.nCount = 0;
@@ -331,39 +331,39 @@ bool SE_Tick (RMAP::CORE::SERVICE* pService, void* pParam)
 
    if (Delta.nCount >= 256 || (Delta.nCount >= 4 && Latency.bInitialize))
    {
-      txAverage = Delta.nTotal / Delta.nCount;
+      wtxAverage = Delta.nTotal / Delta.nCount;
 
       if (Latency.bInitialize)
       {
-         Delta.txServer = (int)round (txAverage);
+         Delta.wtxServer = (int)round (wtxAverage);
       }
       else
       {
-         Delta.txServer = (int)round ((3 * Delta.txServer + txAverage) / 4);
+         Delta.wtxServer = (int)round ((3 * Delta.wtxServer + wtxAverage) / 4);
 
          Delta.nTotal = 0;
          Delta.nCount = 0;
       }
    }
 
-   Data.tmServer_Current = pServiceSB->Time_Server ();
+   Data.wtServer_Current = pServiceSB->Time_Server ();
 
    // don't allow the time to adjust backward
 
-   if (Data.tmServer_Current < tmSystem_Current + Delta.txServer)
+   if (Data.wtServer_Current < wtSystem_Current + Delta.wtxServer)
    {
-      tmSystem_Current += Delta.txServer;
-      pServiceSB->Time_Server (tmSystem_Current);
+      wtSystem_Current += Delta.wtxServer;
+      pServiceSB->Time_Server (wtSystem_Current);
 
-      TIME tmServer_Last = pServiceSB->Time_ServerLast ();
+      std::int64_t wtServer_Last = pServiceSB->Time_ServerLast ();
 
-      if ((tmServer_Last / TIMEX_SECOND) != (Data.tmServer_Current / TIMEX_SECOND))
+      if ((wtServer_Last / WTIMEX_SECOND) != (Data.wtServer_Current / WTIMEX_SECOND))
       {
-         if ((tmServer_Last / TIMEX_MINUTE) != (Data.tmServer_Current / TIMEX_MINUTE))
+         if ((wtServer_Last / WTIMEX_MINUTE) != (Data.wtServer_Current / WTIMEX_MINUTE))
          {
-            if ((tmServer_Last / TIMEX_HOUR) != (Data.tmServer_Current / TIMEX_HOUR))
+            if ((wtServer_Last / WTIMEX_HOUR) != (Data.wtServer_Current / WTIMEX_HOUR))
             {
-               if ((tmServer_Last / TIMEX_DAY) != (Data.tmServer_Current / TIMEX_DAY))
+               if ((wtServer_Last / WTIMEX_DAY) != (Data.wtServer_Current / WTIMEX_DAY))
                {
                   Data.uCode = SERVICE::eTIME::DAY;
                }
@@ -377,7 +377,7 @@ bool SE_Tick (RMAP::CORE::SERVICE* pService, void* pParam)
 
       pServiceSB->Client_Enum (SBClient_Enum, &Data);
 
-      pServiceSB->Time_ServerLast (Data.tmServer_Current);
+      pServiceSB->Time_ServerLast (Data.wtServer_Current);
    }
 
    return true;
@@ -390,11 +390,11 @@ bool NS_Tick (RMAP::CORE::NAMESPACE* pNamespace, void* pParam)
    return true;
 }
 
-void ITIME_SERVICE::Tick (TIME tmSystem_Current)
+void ITIME_SERVICE::Tick (std::int64_t wtSystem_Current)
 {
    RMAP::CORE::APP* pCore = RMAP::CORE::APP::GetInstance ();
 
-   pCore->Namespace_Enum (NS_Tick, &tmSystem_Current);
+   pCore->Namespace_Enum (NS_Tick, &wtSystem_Current);
 }
 
 /******************************************************************************************************************************/

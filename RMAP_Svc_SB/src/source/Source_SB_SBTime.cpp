@@ -66,11 +66,11 @@ SB_SBTIME::FACTORY* SB_SBTIME::factory ()
    return new FACTORY ("Statabase", "SBTime", MV_SERVICE_OBJECT_TIME, apAction);
 }
 
-void SB_SBTIME::Tick (int uCode, TIME tmServer)
+void SB_SBTIME::Tick (int uCode, std::int64_t wtServer)
 {
    SBTIME* pModelSB = dynamic_cast<SBTIME*> (pModel ());
 
-   pModelSB->Tick (uCode, tmServer);
+   pModelSB->Tick (uCode, wtServer);
 }
 
 /******************************************************************************************************************************/

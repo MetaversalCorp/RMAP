@@ -8,7 +8,107 @@
 
 #include "pch.h"
 
+#include <chrono>   // TEMPORARY -- SUBDBG
+#include <map>      // TEMPORARY -- SUBDBG
+
 using namespace RMAP::SVC_SOCKETIO;
+
+// TEMPORARY -- SUBDBG: finds subscriptions the server never recovers. A
+// subscribe is remembered when sent and forgotten when its recover arrives or
+// it is removed; one still waiting after SUBDBG_WAIT seconds is logged once,
+// and logged again if its recover arrives later. Remove once found.
+namespace RMAP
+{
+   namespace SVC_SOCKETIO
+   {
+      struct SUBDBG_PENDING
+      {
+         std::chrono::steady_clock::time_point tpSent;
+         bool                                  bSent;
+         bool                                  bReported;
+      };
+
+      static const double                      SUBDBG_WAIT = 10.0;
+      static std::mutex                        g_mxSubDbg;
+      static std::map<uint64_t, SUBDBG_PENDING> g_mapSubDbg;
+
+      static uint64_t SubDbg_Key (int wClass, uint64_t twObjectIx)
+      {
+         return (static_cast<uint64_t> (wClass & 0xFFFF) << 48) | (twObjectIx & 0x0000FFFFFFFFFFFFull);
+      }
+
+      static void SubDbg_Log (const std::string& sLine)
+      {
+         RMAP::CORE::APP::GetInstance ()->LoggerWrite (RMAP::CORE::LOGGER::kLOGLEVEL_Warning, "SUBDBG", sLine);
+      }
+
+      void SubDbg_Report ()
+      {
+         std::vector<std::string> asLine;
+         auto                     tpNow = std::chrono::steady_clock::now ();
+
+         {
+            std::lock_guard<std::mutex> guard (g_mxSubDbg);
+
+            for (auto& Pending : g_mapSubDbg)
+            {
+               double dWait = std::chrono::duration<double> (tpNow - Pending.second.tpSent).count ();
+
+               if (!Pending.second.bReported  &&  dWait > SUBDBG_WAIT)
+               {
+                  Pending.second.bReported = true;
+                  asLine.push_back ("class " + std::to_string (Pending.first >> 48) + " ix " + std::to_string (Pending.first & 0x0000FFFFFFFFFFFFull) + ": no recover " + std::to_string (static_cast<int> (dWait)) + " s after subscribe (send " + (Pending.second.bSent ? "ok" : "FAILED") + ", " + std::to_string (g_mapSubDbg.size ()) + " waiting)");
+               }
+            }
+         }
+
+         for (const std::string& sLine : asLine)
+            SubDbg_Log (sLine);
+      }
+
+      void SubDbg_Sent (int wClass, uint64_t twObjectIx, bool bSent)
+      {
+         {
+            std::lock_guard<std::mutex> guard (g_mxSubDbg);
+
+            g_mapSubDbg[SubDbg_Key (wClass, twObjectIx)] = { std::chrono::steady_clock::now (), bSent, false };
+         }
+
+         SubDbg_Report ();
+      }
+
+      void SubDbg_Removed (int wClass, uint64_t twObjectIx)
+      {
+         std::lock_guard<std::mutex> guard (g_mxSubDbg);
+
+         g_mapSubDbg.erase (SubDbg_Key (wClass, twObjectIx));
+      }
+
+      void SubDbg_Recovered (int wClass, uint64_t twObjectIx)
+      {
+         std::string sLine;
+
+         {
+            std::lock_guard<std::mutex> guard (g_mxSubDbg);
+
+            auto it = g_mapSubDbg.find (SubDbg_Key (wClass, twObjectIx));
+
+            if (it != g_mapSubDbg.end ())
+            {
+               if (it->second.bReported)
+                  sLine = "class " + std::to_string (wClass) + " ix " + std::to_string (twObjectIx) + ": recovered late, " + std::to_string (static_cast<int> (std::chrono::duration<double> (std::chrono::steady_clock::now () - it->second.tpSent).count ())) + " s after subscribe";
+
+               g_mapSubDbg.erase (it);
+            }
+         }
+
+         if (!sLine.empty ())
+            SubDbg_Log (sLine);
+
+         SubDbg_Report ();
+      }
+   }
+}
 
 static const CLIENT::ACTION SUBSCRIBEX
 (
@@ -261,9 +361,14 @@ bool SUBSCRIPTION::Add (int wClass, uint64_t twObjectIx)
       pRequest["twObjectIx"]    = twObjectIx;
       pRequest["wClass_Object"] = wClass;
 
+      bool bSent = false;   // TEMPORARY -- SUBDBG
+
       if (pIActionIO->Send (m_pImpl, 0, 0) != false)
       {
+         bSent = true;   // TEMPORARY -- SUBDBG
       }
+
+      SubDbg_Sent (wClass, twObjectIx, bSent);   // TEMPORARY -- SUBDBG
    }
 
    return bResult;
@@ -296,6 +401,8 @@ bool SUBSCRIPTION::Remove (int wClass, uint64_t twObjectIx)
 
    if (bUnsubscribe)
    {
+      SubDbg_Removed (wClass, twObjectIx);   // TEMPORARY -- SUBDBG
+
       CLIENT::IACTION* pIActionIO = dynamic_cast<CLIENT::IACTION*> (m_pImpl->Request ("UNSUBSCRIBE"));
 
       ordered_json& pRequest = pIActionIO->GetRequest ();

@@ -17,7 +17,7 @@
 
 using namespace RMAP;
 
-extern RMAP::SVC_SB::xTIME* g_pTime = NULL;
+extern RMAP::SVC_SB::TIME* g_pTime = NULL;
 std::string LibrarySVC_SB::sModuleName = "Statabase";
 
 LibrarySVC_SB::LibrarySVC_SB (std::string sID, std::string sCopyright, std::string sTitle, std::string sVersion) :
@@ -50,7 +50,7 @@ bool LibrarySVC_SB::Install (RMAP::CORE::PLUGIN* pPlugin)
       pPlugin->Factory_Sources (m_apFactory_Source);
 
       m_pITime = new ITIME_SERVICE ();
-      g_pTime = new RMAP::SVC_SB::xTIME (m_pITime);
+      g_pTime = new RMAP::SVC_SB::TIME (m_pITime);
    }
    else bResult = false;
 

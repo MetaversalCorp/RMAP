@@ -18,7 +18,7 @@ typedef struct
    uint16_t                            SBA_SREE_wClass;        
    uint64_t                            SBA_SREE_twChildIx;             
    uint16_t                            SBA_SREE_wClass_Child;  
-   TIME                                tmBase;
+   std::int64_t                        wtBase;
 }
 REFRESHDATA;
 
@@ -90,12 +90,12 @@ int REFRESH::Event_Refresh_Object (RMAP::CORE::SOURCE* pObject, BYTESTREAM* pByt
    return wSize + 4;
 }
 
-int REFRESH::Event_Refresh (TIME tmBase, BYTESTREAM* pByteStream)
+int REFRESH::Event_Refresh (std::int64_t wtBase, BYTESTREAM* pByteStream)
 {
    bool bResult;
    REFRESHDATA rd;
 
-   rd.tmBase = tmBase;
+   rd.wtBase = wtBase;
    rd.wSize  = 0;
 
    // ByteStream is ready to read SBA_Subscribe_Refresh_Event_Ex data
@@ -131,7 +131,7 @@ bool REFRESH::onChange (RMAP::CORE::MEM::SOURCE* pParent, RMAP::CORE::MEM::SOURC
    SB_OBJECT* pObjectSB = dynamic_cast<SB_OBJECT*> (pObject);
    SB_OBJECT* pChildSB  = dynamic_cast<SB_OBJECT*> (pChild);
 
-   m_pImpl->pClient->tmCurrent = pRD->tmBase + m_pImpl->pSBA_SRE->txStamp; /// TimeFromTimex (tmBase, m_pImpl->pSBA_SRE->txStamp);
+   m_pImpl->pClient->wtCurrent = pRD->wtBase + m_pImpl->pSBA_SRE->wtxStamp; /// TimeFromTimex (wtBase, m_pImpl->pSBA_SRE->wtxStamp);
 
    // if ( m_pImpl->pSBA_SRE->twEventIz == pObject.pObjectHead.twEventIz
    // ||  (m_pImpl->pSBA_SRE->twEventIz >= pObject.pObjectHead.twEventIz  &&  ((pObject.pObjectHead.bFlags & OBJECTHEAD_FLAG_SUBSCRIBE_FULL) == 0  ||  (pObject.pObjectHead.bFlags & OBJECTHEAD_FLAG_EXPIRED_FULL) != 0)))
@@ -197,15 +197,15 @@ bool REFRESH::onRecv_Request (RMAP::CORE::CLIENT::IACTION* pIAction, int wSize, 
 
       if (dwSize >= SIZEOF__SBA_SUBSCRIBE_REFRESH_IN)
       {
-         int      SBA_SRI_wCount     = pByteStream->Read_WORD  ();
-         int      SBA_SRI_wSize      = pByteStream->Read_WORD  ();
-         int      SBA_SRI_dwResult   = pByteStream->Read_DWORD ();
-         TIME     SBA_SRI_tmBase     = pByteStream->Read_TIME  ();
-         uint64_t SBA_SRI_evNext     = pByteStream->Read_EVENT ();
+         int          SBA_SRI_wCount     = pByteStream->Read_WORD  ();
+         int          SBA_SRI_wSize      = pByteStream->Read_WORD  ();
+         int          SBA_SRI_dwResult   = pByteStream->Read_DWORD ();
+         std::int64_t SBA_SRI_wtBase     = pByteStream->Read_WTIME ();
+         uint64_t     SBA_SRI_evNext     = pByteStream->Read_EVENT ();
 
          if (dwSize == SIZEOF__SBA_SUBSCRIBE_REFRESH_IN + SBA_SRI_wSize)
          {
-            pServiceSB->Time_Sync (SBA_SRI_tmBase);
+            pServiceSB->Time_Sync (SBA_SRI_wtBase);
 
             for (w = 0, wSize = 0; w < SBA_SRI_wCount && wSize < SBA_SRI_wSize; w++)
             {
@@ -218,7 +218,7 @@ bool REFRESH::onRecv_Request (RMAP::CORE::CLIENT::IACTION* pIAction, int wSize, 
                   m_pImpl->pSBA_SRE->twEventIz    = pByteStream->Read_TWORD8 ();
                   m_pImpl->pSBA_SRE->wEventTypeIx = pByteStream->Read_WORD   ();
                   m_pImpl->pSBA_SRE->wSize        = pByteStream->Read_WORD   ();
-                  m_pImpl->pSBA_SRE->txStamp      = pByteStream->Read_TIMEX  ();
+                  m_pImpl->pSBA_SRE->wtxStamp     = pByteStream->Read_WTIMEX ();
 
                   // This is a vector container, so we don't allocate or free.
 //                  m_pImpl->pSBA_SRE->pData            = NULL;
@@ -226,7 +226,7 @@ bool REFRESH::onRecv_Request (RMAP::CORE::CLIENT::IACTION* pIAction, int wSize, 
                   if (wSize + SIZEOF__SBA_SUBSCRIBE_REFRESH_EVENT + m_pImpl->pSBA_SRE->wSize <= SBA_SRI_wSize)
                   {
                      /// What if this fails (i.e. dwResult != SBA_RESULT_SUCCESS) ...
-                     wSize_Ex = Event_Refresh (SBA_SRI_tmBase, pByteStream);
+                     wSize_Ex = Event_Refresh (SBA_SRI_wtBase, pByteStream);
 
                      if (wSize_Ex == m_pImpl->pSBA_SRE->wSize)
                         wSize += SIZEOF__SBA_SUBSCRIBE_REFRESH_EVENT + m_pImpl->pSBA_SRE->wSize;
