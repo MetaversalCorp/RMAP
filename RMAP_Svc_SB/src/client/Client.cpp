@@ -42,6 +42,7 @@ public:
       m_nType (0),
       m_pParam (0),
       m_bRequest (false),
+      m_dwResult (0),
       m_bResponse (false)
    {
       if (pAction->bSend && pAction->pIn)
@@ -294,7 +295,12 @@ class CLIENT::Impl
 {
 public:
    Impl (CLIENT* pClient) :
-      pClient (pClient)
+      pClient (pClient),
+      pRecover (nullptr),
+      pRefresh (nullptr),
+      pSubscription (nullptr),
+      pControl (nullptr),
+      pNet (nullptr)
    {
    }
 

@@ -35,7 +35,8 @@ class APP::Impl
 {
 public:
    Impl (std::string sZone) :
-      m_bShutdown (false)
+      m_bShutdown (false),
+      m_pLogger (nullptr)
    {
       pRegistry = new REGISTRY (sZone);
 

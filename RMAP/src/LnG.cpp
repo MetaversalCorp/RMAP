@@ -18,7 +18,10 @@ class LNG::Impl
 {
 public:
    Impl (LNG* pLnG) :
-      m_pLnG (pLnG)
+      m_pLnG (pLnG),
+      m_pService (nullptr),
+      m_pClient (nullptr),
+      m_pSession (nullptr)
    {
    }
 
