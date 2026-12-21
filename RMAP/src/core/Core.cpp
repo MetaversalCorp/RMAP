@@ -35,6 +35,7 @@ class APP::Impl
 {
 public:
    Impl (std::string sZone) :
+      m_pLogger (nullptr),
       m_bShutdown (false)
    {
       pRegistry = new REGISTRY (sZone);
@@ -100,13 +101,13 @@ public:
       return pNamespace;
    }
 
-   std::map<std::string, LIBRARY*>     mpLibrary;
+   std::map<std::string, LIBRARY*>        mpLibrary;
    SHAREDOBJECT<PLUGIN*, LIBRARY*>        sopPlugin;
    COLLECTION<std::string, NAMESPACE*>    cpNamespace;
    COLLECTION<LNG*, LNG*>* cpLnG;
    REGISTRY* pRegistry;
 
-   LOGGER*                                m_pLogger = NULL;
+   LOGGER*                                m_pLogger;
 
    static APP* pInstance;
    static std::mutex CS;
