@@ -52,15 +52,17 @@ REFRESH::~REFRESH ()
 
 bool REFRESH::Event_Refresh (ordered_json& jResponse)
 {
+   ordered_json& jControl = jResponse["pControl"];
+
    m_pImpl->pIOChange->jChange = jResponse["pChange"];
 
    bool bResult = m_pImpl->pClient->pMem ()->Object_Change
    (
-      jResponse["pControl"]["wClass_Object"],
-      jResponse["pControl"]["twObjectIx"],
-      jResponse["pControl"]["wClass_Child"],
-      jResponse["pControl"]["twChildIx"],
-      jResponse["pControl"]["wFlags"],
+      jControl["Self"]["wClass"],
+      jControl["Self"]["twObjectIx"],
+      jControl["Child"]["wClass"],
+      jControl["Child"]["twObjectIx"],
+      jControl["wFlags"],
       m_pImpl->pIOChange,
       this,
       &jResponse
@@ -78,17 +80,14 @@ bool REFRESH::onChange (RMAP::CORE::MEM::SOURCE* pParent, RMAP::CORE::MEM::SOURC
 {
    IO_OBJECT* pObjectIO = dynamic_cast<IO_OBJECT*> (pObject);
    IO_OBJECT* pChildIO = dynamic_cast<IO_OBJECT*> (pChild);
-   ordered_json jData = (ordered_json&)pParam;
+   ordered_json& jResponse = *(ordered_json*)pParam;
 
-   pObjectIO->SetData (jData);
+   // pObject and pChild carry only the fields an event changed (an opened child's are all of them).
+   if (pObjectIO != NULL)
+      pObjectIO->MergeData (jResponse["pObject"]);
 
-   if (jData["pControl"]["wClass_Child"] != 0)
-   {
-      if (pChildIO != NULL)
-      {
-         pChildIO->SetData (jData["pChild"]);
-      }
-   }
+   if (pChildIO != NULL)
+      pChildIO->MergeData (jResponse["pChild"]);
 
    return true;
 }

@@ -400,6 +400,9 @@ namespace RMAP
          void SetData (ordered_json& jData);
          ordered_json& GetData ();
 
+         // Merges a refresh event's fields into the object's data. The default copies each top-level key over.
+         virtual void MergeData (ordered_json& jChange);
+
          virtual void Read (ordered_json& jSrc, RMAP::CORE::MODEL* pModel) = 0;
 
          // ===== Source Methods =====================================================================================================
