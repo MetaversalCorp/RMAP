@@ -102,6 +102,7 @@ void REGISTRY::Save ()
 
 REGISTRY::ZONE* REGISTRY::Zone (std::string sZone, bool bRemove)
 {
+   ZONE* pZone = nullptr;
    std::map<std::string, ZONE*>::const_iterator it;
 
    if (bRemove)
@@ -114,7 +115,9 @@ REGISTRY::ZONE* REGISTRY::Zone (std::string sZone, bool bRemove)
 
       if (it == m_pImpl->aZone.end ())
       {
-         m_pImpl->aZone[sZone] = new ZONE (this, sZone);
+         pZone = new ZONE (this, sZone);
+
+         m_pImpl->aZone[sZone] = pZone;
 
          auto it = m_pImpl->apContent.find (sZone);
 
@@ -124,9 +127,10 @@ REGISTRY::ZONE* REGISTRY::Zone (std::string sZone, bool bRemove)
             Save ();
          }
       }
+      else pZone = it->second;
    }
 
-   return m_pImpl->aZone[sZone];
+   return pZone;
 }
 
 bool REGISTRY::Get (std::string sZone, std::string sName, std::string& sValue)
