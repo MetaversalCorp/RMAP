@@ -124,6 +124,18 @@ ordered_json& IO_OBJECT::GetData ()
    return m_pImpl->jData;
 }
 
+void IO_OBJECT::MergeData (ordered_json& jChange)
+{
+   if (jChange.is_object ())
+   {
+      if (m_pImpl->jData.is_object () == false)
+         m_pImpl->jData = ordered_json::object ();
+
+      for (auto it = jChange.begin (); it != jChange.end (); ++it)
+         m_pImpl->jData[it.key ()] = it.value ();
+   }
+}
+
 uint64_t IO_OBJECT::twEventIz ()  { OBJECTHEAD* pOH = dynamic_cast<OBJECTHEAD*> (pObjectHead ()); return pOH->twEventIz; }
 uint64_t IO_OBJECT::twObjectIx () { return pObjectHead ()->Self.ObjectIx ();   }
 uint64_t IO_OBJECT::twParentIx () { return pObjectHead ()->Parent.ObjectIx (); }
