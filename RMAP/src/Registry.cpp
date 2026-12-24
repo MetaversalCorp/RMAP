@@ -64,7 +64,7 @@ REGISTRY::REGISTRY (std::string sZone) :
       if (feof (fp))
 #endif
       {
-         Zone ("Origin");
+         Zone ("Origin", false);
       }
 
       file.close ();
@@ -100,22 +100,29 @@ void REGISTRY::Save ()
 #endif
 }
 
-REGISTRY::ZONE* REGISTRY::Zone (std::string sZone)
+REGISTRY::ZONE* REGISTRY::Zone (std::string sZone, bool bRemove)
 {
    std::map<std::string, ZONE*>::const_iterator it;
 
-   it = m_pImpl->aZone.find (sZone);
-
-   if (it == m_pImpl->aZone.end ())
+   if (bRemove)
    {
-      m_pImpl->aZone[sZone] = new ZONE (this, sZone);
+      m_pImpl->aZone.erase (sZone);
+   }
+   else
+   {
+      it = m_pImpl->aZone.find (sZone);
 
-      auto it = m_pImpl->apContent.find (sZone);
-
-      if (it == m_pImpl->apContent.end ())
+      if (it == m_pImpl->aZone.end ())
       {
-         m_pImpl->apContent[sZone] = {};
-         Save ();
+         m_pImpl->aZone[sZone] = new ZONE (this, sZone);
+
+         auto it = m_pImpl->apContent.find (sZone);
+
+         if (it == m_pImpl->apContent.end ())
+         {
+            m_pImpl->apContent[sZone] = {};
+            Save ();
+         }
       }
    }
 

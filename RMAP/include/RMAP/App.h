@@ -197,7 +197,7 @@ namespace RMAP
          REGISTRY (std::string sZone);
          virtual ~REGISTRY ();
 
-         ZONE* Zone (std::string sZone);
+         ZONE* Zone (std::string sZone, bool bRemove);
          void Save ();
 
       protected:
@@ -316,7 +316,7 @@ namespace RMAP
          LNG* LnG_Open (std::string sNamespace, std::string sID_Service, std::string sConnect, std::string sSession);
          LNG* LnG_Close (LNG* pLnG);
 
-         REGISTRY::ZONE* Zone (std::string sZone);
+         REGISTRY::ZONE* Zone (std::string sZone, bool bRemove);
 
          void RegisterNotify (INOTIFY* pNotify);
          bool UnregisterNotify (INOTIFY* pNotify);
