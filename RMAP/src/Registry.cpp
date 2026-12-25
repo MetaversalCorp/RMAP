@@ -130,7 +130,14 @@ void REGISTRY::ZoneClose (std::string sZone)
 {
    std::map<std::string, ZONE*>::const_iterator it;
 
-   m_pImpl->aZone.erase (sZone);
+   it = m_pImpl->aZone.find (sZone);
+
+   if (it != m_pImpl->aZone.end ())
+   {
+      delete it->second;
+
+      m_pImpl->aZone.erase (it);
+   }
 }
 
 bool REGISTRY::Get (std::string sZone, std::string sName, std::string& sValue)
