@@ -586,9 +586,14 @@ LNG* APP::LnG_Close (LNG* pLnG)
    return pLnG;
 }
 
-REGISTRY::ZONE* APP::Zone (std::string sZone, bool bRemove)
+REGISTRY::ZONE* APP::ZoneOpen (std::string sZone)
 {
-   return m_pImpl->pRegistry->Zone (sZone, bRemove);
+   return m_pImpl->pRegistry->ZoneOpen (sZone);
+}
+
+void APP::ZoneClose (std::string sZone)
+{
+   return m_pImpl->pRegistry->ZoneClose (sZone);
 }
 
 void APP::RegisterNotify (INOTIFY* pNotify)

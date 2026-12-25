@@ -64,7 +64,7 @@ REGISTRY::REGISTRY (std::string sZone) :
       if (feof (fp))
 #endif
       {
-         Zone ("Origin", false);
+         ZoneOpen ("Origin");
       }
 
       file.close ();
@@ -100,37 +100,37 @@ void REGISTRY::Save ()
 #endif
 }
 
-REGISTRY::ZONE* REGISTRY::Zone (std::string sZone, bool bRemove)
+REGISTRY::ZONE* REGISTRY::ZoneOpen (std::string sZone)
 {
    ZONE* pZone = nullptr;
    std::map<std::string, ZONE*>::const_iterator it;
 
-   if (bRemove)
-   {
-      m_pImpl->aZone.erase (sZone);
-   }
-   else
-   {
-      it = m_pImpl->aZone.find (sZone);
+   it = m_pImpl->aZone.find (sZone);
 
-      if (it == m_pImpl->aZone.end ())
+   if (it == m_pImpl->aZone.end ())
+   {
+      pZone = new ZONE (this, sZone);
+
+      m_pImpl->aZone[sZone] = pZone;
+
+      auto it = m_pImpl->apContent.find (sZone);
+
+      if (it == m_pImpl->apContent.end ())
       {
-         pZone = new ZONE (this, sZone);
-
-         m_pImpl->aZone[sZone] = pZone;
-
-         auto it = m_pImpl->apContent.find (sZone);
-
-         if (it == m_pImpl->apContent.end ())
-         {
-            m_pImpl->apContent[sZone] = {};
-            Save ();
-         }
+         m_pImpl->apContent[sZone] = {};
+         Save ();
       }
-      else pZone = it->second;
    }
+   else pZone = it->second;
 
    return pZone;
+}
+
+void REGISTRY::ZoneClose (std::string sZone)
+{
+   std::map<std::string, ZONE*>::const_iterator it;
+
+   m_pImpl->aZone.erase (sZone);
 }
 
 bool REGISTRY::Get (std::string sZone, std::string sName, std::string& sValue)
