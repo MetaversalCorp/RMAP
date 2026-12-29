@@ -135,6 +135,11 @@ std::string const& LNG::sNamespace () const&
    return m_pImpl->m_pService->sNamespace ();
 }
 
+std::string const& LNG::sSession () const&
+{
+   return m_pImpl->m_sSession;
+}
+
 MODEL_SESSION* LNG::pSession ()
 {
    return m_pImpl->m_pSession;
