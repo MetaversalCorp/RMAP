@@ -100,7 +100,7 @@ void REGISTRY::Save ()
 #endif
 }
 
-REGISTRY::ZONE* REGISTRY::ZoneOpen (std::string sZone)
+REGISTRY::ZONE* REGISTRY::ZoneOpen (const std::string& sZone)
 {
    ZONE* pZone = nullptr;
    std::map<std::string, ZONE*>::const_iterator it;
@@ -126,7 +126,7 @@ REGISTRY::ZONE* REGISTRY::ZoneOpen (std::string sZone)
    return pZone;
 }
 
-void REGISTRY::ZoneClose (std::string sZone)
+void REGISTRY::ZoneClose (const std::string& sZone)
 {
    std::map<std::string, ZONE*>::const_iterator it;
 
@@ -140,7 +140,7 @@ void REGISTRY::ZoneClose (std::string sZone)
    }
 }
 
-bool REGISTRY::Get (std::string sZone, std::string sName, std::string& sValue)
+bool REGISTRY::Get (const std::string& sZone, const std::string& sName, std::string& sValue)
 {
    bool bResult;
    auto it = m_pImpl->apContent[sZone].find (sName);
@@ -155,19 +155,19 @@ bool REGISTRY::Get (std::string sZone, std::string sName, std::string& sValue)
    return bResult;
 }
 
-void REGISTRY::Set (std::string sZone, std::string sName, std::string sValue, bool bPermanent)
+void REGISTRY::Set (const std::string& sZone, const std::string& sName, const std::string& sValue, bool bPermanent)
 {
    m_pImpl->apContent[sZone][sName] = sValue;
    Save ();
 }
 
-void REGISTRY::Remove (std::string sZone, std::string sName)
+void REGISTRY::Remove (const std::string& sZone, const std::string& sName)
 {
    m_pImpl->apContent[sZone].erase (sName);
    Save ();
 }
 
-void REGISTRY::Clear (std::string sZone)
+void REGISTRY::Clear (const std::string& sZone)
 {
    m_pImpl->apContent[sZone].clear ();
    Save ();
@@ -180,7 +180,7 @@ void REGISTRY::Clear (std::string sZone)
 class REGISTRY::ZONE::Impl
 {
 public:
-   Impl (REGISTRY* pRegistry, std::string sZone) :
+   Impl (REGISTRY* pRegistry, const std::string& sZone) :
       pRegistry (pRegistry),
       sZone (sZone)
    {
@@ -198,7 +198,7 @@ public:
 **                                                     CLASS (REGISTRY::ZONE)                                                 **
 *******************************************************************************************************************************/
 
-REGISTRY::ZONE::ZONE (REGISTRY* pRegistry, std::string sZone)
+REGISTRY::ZONE::ZONE (REGISTRY* pRegistry, const std::string& sZone)
 {
    m_pImpl = new REGISTRY::ZONE::Impl (pRegistry, sZone);
 }
@@ -208,17 +208,17 @@ REGISTRY::ZONE::~ZONE ()
    delete m_pImpl;
 }
 
-bool REGISTRY::ZONE::Get (std::string sName, std::string& sValue)
+bool REGISTRY::ZONE::Get (const std::string& sName, std::string& sValue)
 {
    return m_pImpl->pRegistry->Get (m_pImpl->sZone, sName, sValue);
 }
 
-void REGISTRY::ZONE::Set (std::string sName, std::string sValue, bool bPermanent)
+void REGISTRY::ZONE::Set (const std::string& sName, const std::string& sValue, bool bPermanent)
 {
    m_pImpl->pRegistry->Set (m_pImpl->sZone, sName, sValue, bPermanent);
 }
 
-void REGISTRY::ZONE::Remove (std::string sName)
+void REGISTRY::ZONE::Remove (const std::string& sName)
 {
    m_pImpl->pRegistry->Remove (m_pImpl->sZone, sName);
 }

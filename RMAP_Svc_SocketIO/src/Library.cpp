@@ -26,7 +26,7 @@ bool LibrarySVC_SocketIO::Install (RMAP::CORE::PLUGIN* pPlugin)
    bool bResult = true;
    RMAP::CORE::APP* pCore = RMAP::CORE::APP::GetInstance ();
 
-   if (m_pRequire = pCore->Require ("RMAP", "", ""))
+   if ((m_pRequire = pCore->Require ("RMAP", "", "")) != nullptr)
    {
       m_apFactory_Service.push_back (RMAP::SVC_SOCKETIO::SERVICE::factory ());
 

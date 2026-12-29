@@ -179,12 +179,12 @@ namespace RMAP
          class  ZONE
          {
          public:
-            ZONE (REGISTRY* pRegistry, std::string sZone);
+            ZONE (REGISTRY* pRegistry, const std::string& sZone);
             virtual ~ZONE ();
 
-            void Set (std::string sName, std::string sValue, bool bPermanent);
-            bool Get (std::string sName, std::string& sValue);
-            void Remove (std::string sName);
+            void Set    (const std::string& sName, const std::string& sValue, bool bPermanent);
+            bool Get    (const std::string& sName, std::string& sValue);
+            void Remove (const std::string& sName);
 
             void Clear ();
 
@@ -197,15 +197,15 @@ namespace RMAP
          REGISTRY (std::string sZone);
          virtual ~REGISTRY ();
 
-         ZONE* ZoneOpen  (std::string sZone);
-         void  ZoneClose (std::string sZone);
+         ZONE* ZoneOpen  (const std::string& sZone);
+         void  ZoneClose (const std::string& sZone);
          void  Save ();
 
       protected:
-         bool Get    (std::string sZone, std::string sName, std::string& sValue);
-         void Set    (std::string sZone, std::string sName, std::string sValue, bool bPermanent);
-         void Remove (std::string sZone, std::string sName);
-         void Clear  (std::string sZone);
+         bool Get    (const std::string& sZone, const std::string& sName, std::string& sValue);
+         void Set    (const std::string& sZone, const std::string& sName, const std::string& sValue, bool bPermanent);
+         void Remove (const std::string& sZone, const std::string& sName);
+         void Clear  (const std::string& sZone);
 
       private:
          class Impl;

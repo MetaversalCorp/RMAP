@@ -206,7 +206,7 @@ public:
 
             for (wCount = 0; wCount < wReponse_Count; wCount++)
             {
-               if (pSubscription = Get (pRequest["aSBA_Subscribe_Ex_In"][wCount]["wClass"], pRequest["aSBA_Subscribe_Ex_In"][wCount]["twObjectIx"]))
+               if ((pSubscription = Get (pRequest["aSBA_Subscribe_Ex_In"][wCount]["wClass"], pRequest["aSBA_Subscribe_Ex_In"][wCount]["twObjectIx"])) != nullptr)
                {
                   // What should we do about failures?
                   // if (pResponse.aSBA_Subscribe_Ex_Out[wCount].dwResult == SBA_RESULT_SUBSCRIBE_INVALIDSUBSCRIPTION)
