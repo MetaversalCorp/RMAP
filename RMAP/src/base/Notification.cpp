@@ -19,7 +19,7 @@ INOTICE::INOTICE (NOTIFICATION* pNotification, std::string sNotification, void* 
    sNotification (sNotification),
    pData (pData),
    pEmitter (NULL),
-   bPropagate (bPropagate)
+   bPropagate (false)
 {
 
 }
@@ -190,7 +190,7 @@ void NOTIFICATION::Enum (INOTICE* pNotice)
    PCOLLECTION_ENUM pEnum;
    bool bSend;
 
-   if (pEnum = m_pImpl->cpListener->Enum_Begin ())
+   if ((pEnum = m_pImpl->cpListener->Enum_Begin ()) != nullptr)
    {
       while ((pListener = m_pImpl->cpListener->Enum_Next (pEnum)) != NULL)
       {

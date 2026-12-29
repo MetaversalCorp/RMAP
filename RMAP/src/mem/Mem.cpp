@@ -214,7 +214,7 @@ MODEL* MEM::Model_Open (std::string sID_Model, std::string sArgs)
    SOURCECLASS* pSourceClass;
    OBJECTBANK* pObjectBank;
 
-   if (pSourceClass = m_pImpl->pNamespace->SourceClass_Get (m_pImpl->pClient->pService ()->sID (), sID_Model))
+   if ((pSourceClass = m_pImpl->pNamespace->SourceClass_Get (m_pImpl->pClient->pService ()->sID (), sID_Model)) != nullptr)
    {
       if ((pObjectBank = ObjectBank (pSourceClass->pSource_Factory ()->pReference ()->wClass)) != NULL)
       {

@@ -73,15 +73,15 @@ public:
       bool bResult = false;
       APP* pCore = APP::GetInstance ();
 
-      if (m_pService = pCore->Service_Open (sNamespace, sID_Service, sConnect))
+      if ((m_pService = pCore->Service_Open (sNamespace, sID_Service, sConnect)) != nullptr)
       {
          m_pService->Attach (m_pLnG, true);
 
-         if (m_pClient = m_pService->Client_Open (1))
+         if ((m_pClient = m_pService->Client_Open (1)) != nullptr)
          {
             m_pClient->Attach (m_pLnG, true);
 
-            if (m_pSession = m_pClient->Session_Open (true))
+            if ((m_pSession = m_pClient->Session_Open (true)) != nullptr)
             {
                bResult = true;
 

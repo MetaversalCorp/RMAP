@@ -126,10 +126,10 @@ SERVICECLASS* NAMESPACE::ServiceClass_Enum (fnServiceClassEnum fnEnum, void *pvP
    PCOLLECTION_ENUM pEnum;
    bool bResult = true;
 
-   if (pEnum = m_Impl->cpServiceClass.Enum_Begin ())
+   if ((pEnum = m_Impl->cpServiceClass.Enum_Begin ()) != nullptr)
    {
       while (bResult && (pServiceClass = m_Impl->cpServiceClass.Enum_Next (pEnum)) != NULL)
-         if (bResult = fnEnum (pServiceClass, pvParam))
+         if ((bResult = fnEnum (pServiceClass, pvParam)) != false)
             m_Impl->cpServiceClass.Release ();
 
       m_Impl->cpServiceClass.Enum_End (pEnum);
@@ -226,10 +226,10 @@ MODELCLASS* NAMESPACE::ModelClass_Enum (fnModelClassEnum fnEnum, void* pvParam)
    PCOLLECTION_ENUM pEnum;
    bool bResult = true;
 
-   if (pEnum = m_Impl->cpModelClass.Enum_Begin ())
+   if ((pEnum = m_Impl->cpModelClass.Enum_Begin ()) != nullptr)
    {
       while (bResult && (pModelClass = m_Impl->cpModelClass.Enum_Next (pEnum)) != NULL)
-         if (bResult = fnEnum (pModelClass, pvParam))
+         if ((bResult = fnEnum (pModelClass, pvParam)) != false)
             m_Impl->cpModelClass.Release ();
 
       m_Impl->cpModelClass.Enum_End (pEnum);

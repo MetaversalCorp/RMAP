@@ -128,7 +128,7 @@ bool PLUGIN::AddPackage (PACKAGE::FACTORY* pFactory_Package, const std::string& 
    {
       PACKAGE::PACKAGEPARAM* pDummy = new PACKAGE::PACKAGEPARAM ();
 
-      if (pPackage = m_pImpl->sopPackage.Open (pReference, pDummy))
+      if ((pPackage = m_pImpl->sopPackage.Open (pReference, pDummy)) != nullptr)
       {
          if (pPackage->IsLoaded ())
          {

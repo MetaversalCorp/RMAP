@@ -355,7 +355,7 @@ PLUGIN* APP::Plugin_Open (const std::string& sID)
 
       delete pIReference;
 
-      if (pPlugin = m_pImpl->sopPlugin.Get (pLibrary->sID ())) // this provides mutual exclusion
+      if ((pPlugin = m_pImpl->sopPlugin.Get (pLibrary->sID ())) != nullptr) // this provides mutual exclusion
       {
          if (pPlugin->Install (this))
          {
@@ -451,10 +451,10 @@ NAMESPACE* APP::Namespace_Enum (fnNamespaceEnum fnEnum, void* pParam)
    PCOLLECTION_ENUM pEnum;
    bool bResult = true;
 
-   if (pEnum = m_pImpl->cpNamespace.Enum_Begin ())
+   if ((pEnum = m_pImpl->cpNamespace.Enum_Begin ()) != nullptr)
    {
       while (bResult && (pNamespace = m_pImpl->cpNamespace.Enum_Next (pEnum)) != NULL)
-         if (bResult = fnEnum (pNamespace, pParam))
+         if ((bResult = fnEnum (pNamespace, pParam)) != false)
             m_pImpl->cpNamespace.Release ();
 
       m_pImpl->cpNamespace.Enum_End (pEnum);
@@ -643,7 +643,7 @@ APP::REQUIRE::REQUIRE (const std::string& sSrc_List, const std::string& sID_Serv
    {
       std::vector<std::string> vSrc2 = UTILS::splitString (vSrc[i].c_str (), '/');
 
-      if (pPlugin = pCore->Plugin_Open (vSrc2[0].c_str ()))
+      if ((pPlugin = pCore->Plugin_Open (vSrc2[0].c_str ())) != nullptr)
       {
          m_pImpl->apPlugin.push_back (pPlugin);
 

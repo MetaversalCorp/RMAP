@@ -119,10 +119,10 @@ SOURCECLASS* SERVICECLASS::SourceClass_Enum (fnSourceClassEnum fnEnum, void* pPa
    PCOLLECTION_ENUM pEnum;
    bool bResult = true;
 
-   if (pEnum = m_pImpl->cpSourceClass.Enum_Begin ())
+   if ((pEnum = m_pImpl->cpSourceClass.Enum_Begin ()) != nullptr)
    {
       while (bResult && (pSourceClass = m_pImpl->cpSourceClass.Enum_Next (pEnum)) != NULL)
-         if (bResult = fnEnum (pSourceClass, pParam))
+         if ((bResult = fnEnum (pSourceClass, pParam)) != false)
             m_pImpl->cpSourceClass.Release ();
 
       m_pImpl->cpSourceClass.Enum_End (pEnum);

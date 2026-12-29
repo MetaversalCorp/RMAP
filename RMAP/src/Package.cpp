@@ -194,7 +194,7 @@ PACKAGE::PACKAGE (IREFERENCE* pReference, PACKAGEPARAM* pParam)
    aTmpIds = pReference->aService ();
    for (n=0; n < aTmpIds.size (); n++)
    {
-      if (pFactory = pCore->Plugin_Factory ("service", aTmpIds[n]))
+      if ((pFactory = pCore->Plugin_Factory ("service", aTmpIds[n])) != nullptr)
       {
          m_pImpl->apFactory_Service.push_back (dynamic_cast<SERVICE::FACTORY*>(pFactory));
          // increment reference count
@@ -209,7 +209,7 @@ PACKAGE::PACKAGE (IREFERENCE* pReference, PACKAGEPARAM* pParam)
    aTmpIds = pReference->aModel ();
    for (n=0; n < aTmpIds.size (); n++)
    {
-      if (pFactory = pCore->Plugin_Factory ("model", aTmpIds[n]))
+      if ((pFactory = pCore->Plugin_Factory ("model", aTmpIds[n])) != nullptr)
       {
          m_pImpl->apFactory_Model.push_back (dynamic_cast<MODEL::FACTORY*>(pFactory));
          // increment reference count
@@ -224,7 +224,7 @@ PACKAGE::PACKAGE (IREFERENCE* pReference, PACKAGEPARAM* pParam)
    aTmpIds = pReference->aSource ();
    for (n=0; n < aTmpIds.size (); n++)
    {
-      if (pFactory = pCore->Plugin_Factory ("source", aTmpIds[n]))
+      if ((pFactory = pCore->Plugin_Factory ("source", aTmpIds[n])) != nullptr)
       {
          m_pImpl->apFactory_Source.push_back (dynamic_cast<SOURCE::FACTORY*>(pFactory));
          // increment reference count

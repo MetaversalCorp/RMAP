@@ -91,7 +91,7 @@ MODEL* OBJECTBANK::Model_Open (std::string sArgs, uint16_t wClass_Parent, uint64
 
    vArgs = UTILS::splitString (sArgs, ',');
 
-   if (pReference = m_pImpl->pModel_Factory->Reference (vArgs))
+   if ((pReference = m_pImpl->pModel_Factory->Reference (vArgs)) != nullptr)
    {
       // create a new source, just in case this is the first instance of the model
 

@@ -28,7 +28,7 @@ bool LibrarySVC_Rest::Install (RMAP::CORE::PLUGIN* pPlugin)
    bool bResult = true;
    RMAP::CORE::APP* pCore = RMAP::CORE::APP::GetInstance ();
 
-   if (m_pRequire = pCore->Require ("RMAP", "", ""))
+   if ((m_pRequire = pCore->Require ("RMAP", "", "")) != nullptr)
    {
       m_apFactory_Service.push_back (SVC_REST::SERVICE::factory ());
 
