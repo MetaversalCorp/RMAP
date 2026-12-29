@@ -13,6 +13,7 @@
 
 using namespace RMAP::SVC_SOCKETIO;
 
+#ifdef DEBUG_FALSEPOSITIVE
 // TEMPORARY -- SUBDBG: finds subscriptions the server never recovers. A
 // subscribe is remembered when sent and forgotten when its recover arrives or
 // it is removed; one still waiting after SUBDBG_WAIT seconds is logged once,
@@ -109,6 +110,7 @@ namespace RMAP
       }
    }
 }
+#endif
 
 static const CLIENT::ACTION SUBSCRIBEX
 (
@@ -368,7 +370,9 @@ bool SUBSCRIPTION::Add (int wClass, uint64_t twObjectIx)
          bSent = true;   // TEMPORARY -- SUBDBG
       }
 
+#ifdef DEBUG_FALSEPOSITIVE
       SubDbg_Sent (wClass, twObjectIx, bSent);   // TEMPORARY -- SUBDBG
+#endif
    }
 
    return bResult;
@@ -401,8 +405,9 @@ bool SUBSCRIPTION::Remove (int wClass, uint64_t twObjectIx)
 
    if (bUnsubscribe)
    {
+#ifdef DEBUG_FALSEPOSITIVE
       SubDbg_Removed (wClass, twObjectIx);   // TEMPORARY -- SUBDBG
-
+#endif
       CLIENT::IACTION* pIActionIO = dynamic_cast<CLIENT::IACTION*> (m_pImpl->Request ("UNSUBSCRIBE"));
 
       ordered_json& pRequest = pIActionIO->GetRequest ();

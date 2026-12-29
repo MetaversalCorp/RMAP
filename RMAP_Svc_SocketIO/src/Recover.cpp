@@ -10,6 +10,7 @@
 
 using namespace RMAP::SVC_SOCKETIO;
 
+#ifdef DEBUG_FALSEPOSITIVE
 // TEMPORARY -- SUBDBG (see Subscription.cpp). Remove once found.
 namespace RMAP
 {
@@ -29,6 +30,7 @@ static void RecoverDbg_Log (const std::string& sWhy, ordered_json& jResponse)
 
    RMAP::CORE::APP::GetInstance ()->LoggerWrite (RMAP::CORE::LOGGER::kLOGLEVEL_Warning, "SUBDBG", "recover dropped (" + sWhy + "): " + sDump);
 }
+#endif
 
 /*******************************************************************************************************************************
 **                                                     CLASS (Impl)                                                           **
@@ -137,18 +139,28 @@ void RECOVER::Object_Recover (ordered_json& jResponse)
                m_pImpl->pClient->pMem ()->Object_Purge_Full (pObject);
                // pObject.Recovered (pObjectHead.wClass_Object);
 
+#ifdef DEBUG_FALSEPOSITIVE
                SubDbg_Recovered (pObjectHead["wClass"].get<int> (), pObjectHead["twObjectIx"].get<uint64_t> ());   // TEMPORARY -- SUBDBG
+#endif
             }
+#ifdef DEBUG_FALSEPOSITIVE
             else RecoverDbg_Log ("object head unreadable or object not open", jResponse);   // TEMPORARY -- SUBDBG
+#endif
          }
+#ifdef DEBUG_FALSEPOSITIVE
          else RecoverDbg_Log ("first result set has " + std::to_string (pRow.size ()) + " rows", jResponse);   // TEMPORARY -- SUBDBG
+#endif
       }
+#ifdef DEBUG_FALSEPOSITIVE
       else RecoverDbg_Log ("no result sets", jResponse);   // TEMPORARY -- SUBDBG
+#endif
    }
    else
    {
+#ifdef DEBUG_FALSEPOSITIVE
       RecoverDbg_Log ("nResult not 0", jResponse);   // TEMPORARY -- SUBDBG
       SubDbg_Report ();                               // TEMPORARY -- SUBDBG
+#endif
    }
 }
 
