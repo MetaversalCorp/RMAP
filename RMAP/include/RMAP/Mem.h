@@ -169,7 +169,7 @@ namespace RMAP
             };
 
             OBJECTBANK (MEM* pMem, MODEL::FACTORY* pModel_Factory, SOURCE::FACTORY* pSource_Factory);
-            ~OBJECTBANK ();
+            virtual ~OBJECTBANK ();
 
             // ===== Public Properties ==================================================================================================
 
@@ -209,7 +209,7 @@ namespace RMAP
 
          public:
             OBJECTBANK_DEP (MEM* pMem, MODEL::FACTORY* pModel_Factory, SOURCE::FACTORY* pSource_Factory);
-            ~OBJECTBANK_DEP ();
+            virtual ~OBJECTBANK_DEP ();
 
             virtual bool bIndependent () override;
 
@@ -237,7 +237,7 @@ namespace RMAP
 
          public:
             OBJECTBANK_IND (MEM* pMem, MODEL::FACTORY* pModel_Factory, SOURCE::FACTORY* pSource_Factory);
-            ~OBJECTBANK_IND ();
+            virtual ~OBJECTBANK_IND ();
 
             virtual bool bIndependent () override;
 

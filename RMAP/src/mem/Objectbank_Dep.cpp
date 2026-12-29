@@ -44,6 +44,8 @@ OBJECTBANK_DEP::~OBJECTBANK_DEP ()
    {
       Parent_Close (x.first);
    }
+
+   delete m_pImpl;
 }
 
 bool OBJECTBANK_DEP::bIndependent ()

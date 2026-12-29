@@ -47,10 +47,11 @@ OBJECTBANK::OBJECTBANK (MEM* pMem, MODEL::FACTORY* pModel_Factory, SOURCE::FACTO
 
 OBJECTBANK::~OBJECTBANK ()
 {
+   delete m_pImpl;
 }
 
 RMAP::CORE::MODEL::FACTORY*  OBJECTBANK::pModel_Factory ()  { return m_pImpl->pModel_Factory;  }
-SOURCE::FACTORY*           OBJECTBANK::pSource_Factory () { return m_pImpl->pSource_Factory; }
+SOURCE::FACTORY*             OBJECTBANK::pSource_Factory () { return m_pImpl->pSource_Factory; }
 
 void OBJECTBANK::Child_Set (uint16_t wClass)
 {

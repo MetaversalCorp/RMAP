@@ -46,6 +46,8 @@ OBJECTBANK_IND::~OBJECTBANK_IND ()
    {
       Object_Close (pSource);
    }
+
+   delete m_pImpl;
 }
 
 bool OBJECTBANK_IND::bIndependent ()
