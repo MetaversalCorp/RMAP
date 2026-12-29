@@ -149,7 +149,7 @@ MODEL* CLIENT::Model_Open_Aux (const std::string& sID_Model, const std::string& 
    std::vector<std::string> vArgs;
    std::string sSeparator;
 
-   if (pSourceClass = pNamespace ()->SourceClass_Get (m_pImpl->pService->sID (), sID_Model))
+   if ((pSourceClass = pNamespace ()->SourceClass_Get (m_pImpl->pService->sID (), sID_Model)) != nullptr)
    {
       vArgs = UTILS::splitString (sArgs, ',');
 
@@ -157,9 +157,9 @@ MODEL* CLIENT::Model_Open_Aux (const std::string& sID_Model, const std::string& 
       {
          // create a new source, just in case this is the first instance of the model
 
-         if (pSource = pSourceClass->pSource_Factory ()->Create (this))
+         if ((pSource = pSourceClass->pSource_Factory ()->Create (this)) != nullptr)
          {
-            if (pModel = m_pImpl->sopModel.Open (pReference, pSource))
+            if ((pModel = m_pImpl->sopModel.Open (pReference, pSource)) != nullptr)
             {
                // the model was successfully opened
 

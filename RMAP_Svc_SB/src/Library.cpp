@@ -17,7 +17,7 @@
 
 using namespace RMAP;
 
-extern RMAP::SVC_SB::TIME* g_pTime = NULL;
+RMAP::SVC_SB::TIME* g_pTime = NULL;
 std::string LibrarySVC_SB::sModuleName = "Statabase";
 
 LibrarySVC_SB::LibrarySVC_SB (std::string sID, std::string sCopyright, std::string sTitle, std::string sVersion) :
@@ -36,7 +36,7 @@ bool LibrarySVC_SB::Install (RMAP::CORE::PLUGIN* pPlugin)
    bool bResult = true;
    RMAP::CORE::APP* pCore = RMAP::CORE::APP::GetInstance ();
 
-   if (m_pRequire = pCore->Require ("RMAP", "", ""))
+   if ((m_pRequire = pCore->Require ("RMAP", "", "")) != nullptr)
    {
       m_apFactory_Service.push_back (RMAP::SVC_SB::SERVICE::factory ());
 
