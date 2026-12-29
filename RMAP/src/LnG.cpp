@@ -73,6 +73,7 @@ public:
       bool bResult = false;
       APP* pCore = APP::GetInstance ();
 
+      m_sConnect = sConnect;
       if ((m_pService = pCore->Service_Open (sNamespace, sID_Service, sConnect)) != nullptr)
       {
          m_pService->Attach (m_pLnG, true);
@@ -100,6 +101,8 @@ public:
    CLIENT*        m_pClient;
    MODEL_SESSION* m_pSession;
    std::string    m_sSession;
+
+   std::string    m_sConnect;
 };
 
 /*******************************************************************************************************************************
@@ -135,9 +138,9 @@ std::string const& LNG::sNamespace () const&
    return m_pImpl->m_pService->sNamespace ();
 }
 
-std::string const& LNG::sSession () const&
+std::string const& LNG::sConnect () const&
 {
-   return m_pImpl->m_sSession;
+   return m_pImpl->m_sConnect;
 }
 
 MODEL_SESSION* LNG::pSession ()

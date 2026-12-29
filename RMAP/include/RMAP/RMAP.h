@@ -53,7 +53,7 @@ namespace RMAP
 
          std::string const& sNamespace () const&;
          uint64_t twUserIx ();
-         std::string const& sSession () const&;
+         std::string const& sConnect () const&;
 
          // ===== Methods   ==================================================================================================
 
