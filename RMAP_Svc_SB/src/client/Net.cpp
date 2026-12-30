@@ -314,6 +314,17 @@ public:
          pINet->onDisconnected ();
    }
 
+   // A connection that fails before it opens has no close handshake, so onClose
+   // never runs for it: the connect attempt is reported finished here instead,
+   // or the control would wait on it forever.
+   void onFail ()
+   {
+      SetState (eSTATE::NOTCONNECTED);
+
+      if (m_pIControl != NULL)
+         m_pIControl->SocketConnect_Complete ((int)RMAP::CORE::CLIENT::SetVDParam (m_bVoluntary, false, false));
+   }
+
    bool Connect (bool bSecure, std::string sHost, int wPort, ICONTROL* pIControl, bool bVoluntary, int nTimeout)
    {
       bool bResult = true;
@@ -529,7 +540,9 @@ void NET::connection_metadata::on_fail (client* c, websocketpp::connection_hdl h
    m_server = con->get_response_header ("Server");
    m_error_reason = con->get_ec ().message ();
 
-   m_pImpl->Close (eRESULT::SOCKETERROR);
+   printf ("NET: failed %s, error=%s\n", m_uri.c_str (), m_error_reason.c_str ());
+
+   m_pImpl->onFail ();
 }
 
 void NET::connection_metadata::on_message (websocketpp::connection_hdl hdl, client::message_ptr msg)

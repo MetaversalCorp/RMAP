@@ -10,6 +10,8 @@
 
 using namespace RMAP::CORE;
 
+#define LNG_SAFEKILL_TIMEOUT_MS  10000
+
 /*******************************************************************************************************************************
 **                                                     CLASS (Impl)                                                           **
 *******************************************************************************************************************************/
@@ -40,22 +42,11 @@ public:
 
                m_pSession->Detach (m_pLnG);
 
-               // Detach needs time to communicate closure of Session with Server, so we need to wait to safe to kill.
-               while (m_pClient->SafeKill () == false)
-               {
-                  std::this_thread::sleep_for (std::chrono::milliseconds (100));
-               }
+               SafeKill_Wait ();
 
                m_pSession = m_pClient->Session_Close (m_pSession);
             }
-            else
-            {
-               // Detach needs time to communicate closure of Session with Server, so we need to wait to safe to kill.
-               while (m_pClient->SafeKill () == false)
-               {
-                  std::this_thread::sleep_for (std::chrono::milliseconds (100));
-               }
-            }
+            else SafeKill_Wait ();
 
             m_pClient->Detach (m_pLnG);
 
@@ -66,6 +57,24 @@ public:
 
          m_pService = m_pService->pNamespace ()->Service_Close (m_pService);
       }
+   }
+
+   // Detach needs time to communicate closure of Session with Server, so we wait
+   // until it is safe to kill, but never longer than LNG_SAFEKILL_TIMEOUT_MS: the
+   // owner may be closing on its UI thread, and a client that never hears back
+   // must not hold that thread forever.
+   void SafeKill_Wait ()
+   {
+      std::chrono::steady_clock::time_point tpEnd = std::chrono::steady_clock::now () + std::chrono::milliseconds (LNG_SAFEKILL_TIMEOUT_MS);
+      bool                                  bSafe;
+
+      while ((bSafe = m_pClient->SafeKill ()) == false  &&  std::chrono::steady_clock::now () < tpEnd)
+      {
+         std::this_thread::sleep_for (std::chrono::milliseconds (100));
+      }
+
+      if (bSafe == false)
+         APP::GetInstance ()->LoggerWrite (LOGGER::kLOGLEVEL_Warning, LibraryRMAP::sModuleName, "LnG: closing without a clean disconnect from " + m_sConnect);
    }
 
    bool Init (const std::string& sNamespace, const std::string& sID_Service, const std::string& sConnect, const std::string& sSession)
