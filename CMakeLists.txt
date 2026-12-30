@@ -577,21 +577,31 @@ endif()
 # ---------------------------------------------------------------------------
 # Eclips3 (COMPILED - not header-only). Geometry and time library; the SB
 # module's clock reads the time and converts between Unix time and server
-# ticks with it (Time.cpp). Built
-# from source into a static lib via its own CMake build. Linked PRIVATE
-# (internal use; kept out of RMAP's public API and export set), with a
-# build-only PUBLIC include so the service OBJECT libs compile against
-# <Eclips3/...>.
+# ticks with it (Time.cpp). Linked PRIVATE (internal use; kept out of RMAP's
+# public API), with a build-only PUBLIC include so the service OBJECT libs
+# compile against <Eclips3/...>.
 # RMAP_USE_SYSTEM_ECLIPS3=OFF -> git-clone + build at build time into
 #    RMAP/third_party/eclips3 (not committed).
-# RMAP_USE_SYSTEM_ECLIPS3=ON  -> the parent build's install tree, via
-#    RMAP_SYSTEM_ECLIPS3_ROOT (contains include/ and lib/).
+# RMAP_USE_SYSTEM_ECLIPS3=ON  -> external package via find_package
+#    (Eclips3::Eclips3). RMAPConfig.cmake re-finds it, since RMAP is a static
+#    library and its consumers link Eclips3 too.
 # ---------------------------------------------------------------------------
 
-option(RMAP_USE_SYSTEM_ECLIPS3 "Use an external Eclips3 instead of the git-built copy" OFF)
-set(RMAP_SYSTEM_ECLIPS3_ROOT "" CACHE PATH "Install tree of a prebuilt Eclips3 (when RMAP_USE_SYSTEM_ECLIPS3=ON)")
+option(RMAP_USE_SYSTEM_ECLIPS3 "Use an external Eclips3 (find_package) instead of the git-built copy" OFF)
 
-if(NOT RMAP_USE_SYSTEM_ECLIPS3)
+if(RMAP_USE_SYSTEM_ECLIPS3)
+   find_package(Eclips3 CONFIG REQUIRED)
+
+   # Read here rather than through $<TARGET_PROPERTY:Eclips3::Eclips3,...>: the
+   # service OBJECT libs evaluate RMAP's include dirs in their own directories,
+   # which were added above and cannot see this imported target.
+   get_target_property(RMAP_ECLIPS3_INCLUDE Eclips3::Eclips3 INTERFACE_INCLUDE_DIRECTORIES)
+
+   target_include_directories(RMAP PUBLIC
+      "$<BUILD_INTERFACE:${RMAP_ECLIPS3_INCLUDE}>")
+
+   target_link_libraries(RMAP PRIVATE Eclips3::Eclips3)
+else()
    include(ExternalProject)
 
    set(RMAP_ECLIPS3_DIR    "${CMAKE_CURRENT_SOURCE_DIR}/RMAP/third_party/eclips3")
@@ -620,15 +630,13 @@ if(NOT RMAP_USE_SYSTEM_ECLIPS3)
       BUILD_BYPRODUCTS "${RMAP_ECLIPS3_PREFIX}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}Eclips3${CMAKE_STATIC_LIBRARY_SUFFIX}")
 
    add_dependencies(RMAP eclips3_build)
-else()
-   set(RMAP_ECLIPS3_PREFIX "${RMAP_SYSTEM_ECLIPS3_ROOT}")
+
+   target_include_directories(RMAP PUBLIC
+      $<BUILD_INTERFACE:${RMAP_ECLIPS3_PREFIX}/include>)
+
+   target_link_libraries(RMAP PRIVATE
+      "${RMAP_ECLIPS3_PREFIX}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}Eclips3${CMAKE_STATIC_LIBRARY_SUFFIX}")
 endif()
-
-target_include_directories(RMAP PUBLIC
-   $<BUILD_INTERFACE:${RMAP_ECLIPS3_PREFIX}/include>)
-
-target_link_libraries(RMAP PRIVATE
-   "${RMAP_ECLIPS3_PREFIX}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}Eclips3${CMAKE_STATIC_LIBRARY_SUFFIX}")
 
 # ---------------------------------------------------------------------------
 # Fetched third-party headers are pulled at build time by ExternalProject and

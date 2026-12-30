@@ -129,7 +129,7 @@ cmake --preset vs2022 -DRMAP_BUILD_SVC_REST=OFF
 | `RMAP_USE_SYSTEM_BORINGSSL`  | `OFF`   | `ON` uses an external BoringSSL instead of building it from source (skips the Go/NASM toolchain). |
 | `RMAP_USE_SYSTEM_CURL`       | `OFF`   | `ON` uses an external libcurl instead of building it from source.                                |
 | `RMAP_USE_SYSTEM_SIOCLIENT`  | `OFF`   | `ON` uses an external socket.io-client-cpp instead of building it from source.                    |
-| `RMAP_USE_SYSTEM_ECLIPS3`    | `OFF`   | `ON` uses an external Eclips3 (`RMAP_SYSTEM_ECLIPS3_ROOT`) instead of building it from source.    |
+| `RMAP_USE_SYSTEM_ECLIPS3`    | `OFF`   | `ON` uses an external Eclips3 via `find_package` instead of building it from source.              |
 
 ## Dependencies
 
@@ -200,8 +200,8 @@ BoringSSL, libcurl, socket.io-client-cpp, and Eclips3 are compiled from source. 
   between Unix time and server ticks with it (`Time.cpp`). Built into a static `Eclips3` via its own CMake build
   (tests off) and fetched into `RMAP/third_party/eclips3/`. Linked **PRIVATE**; a
   final executable that links RMAP must also link `Eclips3` (see below).
-  `RMAP_USE_SYSTEM_ECLIPS3=ON` uses the install tree named by
-  `RMAP_SYSTEM_ECLIPS3_ROOT` instead.
+  `RMAP_USE_SYSTEM_ECLIPS3=ON` consumes an external copy via `find_package`
+  (`Eclips3::Eclips3`) instead.
 
 ## Using RMAP from CMake
 
@@ -214,7 +214,8 @@ target_link_libraries(my_target PRIVATE RMAP::RMAP)
 ```
 
 If RMAP was built with `RMAP_USE_SYSTEM_JSON=ON`, its package config pulls in
-`nlohmann_json` for you.
+`nlohmann_json` for you, and with `RMAP_USE_SYSTEM_ECLIPS3=ON`, `Eclips3`. Either
+package must then be on the consumer's `CMAKE_PREFIX_PATH`.
 
 ### Linking the compiled dependencies
 
@@ -231,7 +232,8 @@ library). A downstream target that links `RMAP::RMAP` must therefore also link:
 - The static `sioclient_tls`. Its TLS is backed by BoringSSL (already listed
   above) on every platform, and it uses the same Windows socket libs
   (`ws2_32`/`crypt32`).
-- The static `Eclips3` (no system libs).
+- The static `Eclips3` (no system libs), unless RMAP was built with
+  `RMAP_USE_SYSTEM_ECLIPS3=ON`: then `RMAP::RMAP` links `Eclips3::Eclips3` itself.
 
 asio and websocketpp are header-only and add no link requirement.
 
