@@ -7,6 +7,7 @@
 *******************************************************************************************************************************/
 
 #include "pch.h"
+#include <cstdio>
 #include <iostream>
 #include <thread>
 #include <functional>
@@ -296,6 +297,8 @@ public:
          //      if (dwResult != this.eRESULT.DISCONNECT)
          //         console.log ('UNEXPECTED SOCKET CLOSED: (' + dwResult + ')');
 
+         printf ("NET: closing %s, result=0x%X\n", sEndPoint.c_str (), (unsigned int) dwResult);
+
          m_pEndPoint->close (0, websocketpp::close::status::going_away, "");
       }
    }
@@ -322,12 +325,16 @@ public:
          m_pIControl  = pIControl;
          m_bVoluntary = bVoluntary;
 
-         m_twPacketIx = 0;
-         for (auto const& x : m_aPacket)
          {
-            delete x.second;
+            std::lock_guard<std::mutex> guard (m_CS_Packet);
+
+            m_twPacketIx = 0;
+            for (auto const& x : m_aPacket)
+            {
+               delete x.second;
+            }
+            m_aPacket.clear ();
          }
-         m_aPacket.clear ();
 
          sEndPoint = "wss://" + sHost + ":" + std::to_string (wPort) + "/WS";
 
@@ -347,6 +354,10 @@ public:
       BYTESTREAM ByteStream;
       uint16_t wSend = pIActionSB->RequestSize ();
       uint16_t wControl = pIActionSB->IsResponse () ? 1 : 0;
+
+      // Requests come from several threads: each packet is numbered, recorded
+      // and queued as one step, so numbers are unique and go out in order.
+      std::lock_guard<std::mutex> guard (m_CS_Packet);
 
       ByteStream.Write_TWORD (m_twPacketIx);
       ByteStream.Write_WORD  (wControl);
@@ -375,6 +386,8 @@ public:
          uint16_t wSend = pIActionSB->GetResult () ? 0 : pIActionSB->ResponseSize ();
          uint16_t wControl = 2;
 
+         std::lock_guard<std::mutex> guard (m_CS_Packet);
+
          ByteStream.Write_TWORD (m_twPacketIx);
          ByteStream.Write_WORD (wControl);
          ByteStream.Write_DWORD (pIActionSB->GetAction ());
@@ -396,16 +409,27 @@ public:
 
    void Recv (uint64_t twPacketIx, BYTESTREAM *pByteStream, uint32_t dwResult)
    {
-      CLIENT::IACTION* pIActionSB;
-      auto x = m_aPacket.find (twPacketIx);
+      CLIENT::IACTION* pIActionSB = nullptr;
 
-      if (x != m_aPacket.end ())
+      // The entry is taken out under the lock and handled outside it, since
+      // the response handler can send another request.
+      {
+         std::lock_guard<std::mutex> guard (m_CS_Packet);
+
+         auto x = m_aPacket.find (twPacketIx);
+
+         if (x != m_aPacket.end ())
+         {
+            pIActionSB = x->second;
+            m_aPacket.erase (x);
+         }
+      }
+
+      if (pIActionSB != nullptr)
       {
          SERVICE* pServiceSB = dynamic_cast<SERVICE*> (pClient->pService ());
 
-         pServiceSB->Time_Latency ((int)x->second->GetSendDuration ());
-
-         pIActionSB = x->second;
+         pServiceSB->Time_Latency ((int)pIActionSB->GetSendDuration ());
 
          pIActionSB->ReadResponse (pByteStream, dwResult);
 
@@ -415,7 +439,6 @@ public:
          }
          else Close (NET::eRESULT::INVALIDPACKET_DATA);
 
-         m_aPacket.erase (x);
          delete pIActionSB;
       }
       else Close (NET::eRESULT::INVALIDPACKET_RESPONSE);
@@ -439,6 +462,7 @@ private:
    std::recursive_mutex    m_CS;
    eSTATE                  m_kState;
 
+   std::mutex                              m_CS_Packet;      // guards m_twPacketIx and m_aPacket
    uint64_t                                m_twPacketIx;
    std::map<uint64_t, CLIENT::IACTION*> m_aPacket;
 
@@ -491,6 +515,8 @@ void NET::connection_metadata::on_close (client* c, websocketpp::connection_hdl 
       << con->get_remote_close_reason ();
 
    m_error_reason = s.str ();
+
+   printf ("NET: closed %s, %s, local=%d, error=%s\n", m_uri.c_str (), m_error_reason.c_str (), (int) con->get_local_close_code (), con->get_ec ().message ().c_str ());
 
    m_pImpl->onClose ();
 }
