@@ -350,12 +350,19 @@ public:
 */
                   }
 
-                  m_wSize_Full += nSize * nCount;
-
                   jProperties[el.key ()].push_back (s->second);
                   jProperties[el.key ()].push_back (nCount);
                   if (jItem.size () == 3 && jItem[2].is_string ())
-                     jProperties[el.key ()].push_back (jItem[2].template get<std::string> ());
+                  {
+                     m_sVarSize = jItem[2].template get<std::string> ();
+                     jProperties[el.key ()].push_back (m_sVarSize);
+
+                     m_wSize_Variable = nSize;
+                  }
+                  else
+                  {
+                     m_wSize_Full += nSize * nCount;
+                  }
                }
             }
             else if (jItem[0].is_object ())

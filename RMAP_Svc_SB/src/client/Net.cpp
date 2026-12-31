@@ -360,8 +360,9 @@ public:
       return bResult;
    }
 
-   void SendReq (CLIENT::IACTION* pIActionSB)
+   bool SendReq (CLIENT::IACTION* pIActionSB)
    {
+      bool bResult = true;
       BYTESTREAM ByteStream;
       uint16_t wSend = pIActionSB->RequestSize ();
       uint16_t wControl = pIActionSB->IsResponse () ? 1 : 0;
@@ -378,13 +379,26 @@ public:
 
       pIActionSB->WriteRequest (ByteStream, 0);
 
-      if (pIActionSB->IsResponse ())
+      // Never send past the bytes written. More may be written than wSend:
+      // an object array is written at its full count.
+      if (ByteStream.Size () >= 16 + wSend)
       {
-         m_aPacket.insert (std::make_pair (m_twPacketIx, pIActionSB));
+         if (pIActionSB->IsResponse ())
+         {
+            m_aPacket.insert (std::make_pair (m_twPacketIx, pIActionSB));
+         }
+
+         m_twPacketIx++;
+         m_pEndPoint->send (0, &ByteStream.GetData ()[0], 16 + wSend);
+      }
+      else
+      {
+         printf ("NET: %s, action 0x%X wrote %d bytes, expected %d\n", sEndPoint.c_str (), (unsigned int) pIActionSB->GetAction (), ByteStream.Size () - 16, (int) wSend);
+
+         bResult = false;
       }
 
-      m_twPacketIx++;
-      m_pEndPoint->send (0, &ByteStream.GetData ()[0], 16 + wSend);
+      return bResult;
    }
 
    bool SendRsp (CLIENT::IACTION* pIActionSB, uint64_t twPacketIx)
@@ -658,7 +672,7 @@ bool NET::Send_Request (RMAP::CORE::CLIENT::IACTION* pIAction, int nTimeout)
 
    if (m_pImpl->GetState () == eSTATE::CONNECTED)
    {
-      m_pImpl->SendReq (pIActionSB);
+      bResult = m_pImpl->SendReq (pIActionSB);
    }
    else bResult = false;
 
