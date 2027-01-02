@@ -8,6 +8,8 @@
                   
 #include "pch.h"
 
+#include <mutex>
+
 using namespace RMAP::CORE;
 
 /*******************************************************************************************************************************
@@ -25,8 +27,17 @@ public:
    {
    }
 
+   // Every session with one namespace shares its zone, so it lasts until the last
+   // of them has closed it.
+   struct ZONE_USE
+   {
+      ZONE* pZone;
+      int   nUser;
+   };
+
    std::map<std::string, std::map<std::string, std::string>> apContent;
-   std::map<std::string, ZONE*>                              aZone;
+   std::map<std::string, ZONE_USE>                           aZone;
+   std::mutex                                                mxRegistry;
 };
 
 /*******************************************************************************************************************************
@@ -102,8 +113,10 @@ void REGISTRY::Save ()
 
 REGISTRY::ZONE* REGISTRY::ZoneOpen (const std::string& sZone)
 {
+   std::lock_guard<std::mutex> guard (m_pImpl->mxRegistry);
+
    ZONE* pZone = nullptr;
-   std::map<std::string, ZONE*>::const_iterator it;
+   std::map<std::string, Impl::ZONE_USE>::iterator it;
 
    it = m_pImpl->aZone.find (sZone);
 
@@ -111,7 +124,7 @@ REGISTRY::ZONE* REGISTRY::ZoneOpen (const std::string& sZone)
    {
       pZone = new ZONE (this, sZone);
 
-      m_pImpl->aZone[sZone] = pZone;
+      m_pImpl->aZone[sZone] = { pZone, 1 };
 
       auto it = m_pImpl->apContent.find (sZone);
 
@@ -121,20 +134,27 @@ REGISTRY::ZONE* REGISTRY::ZoneOpen (const std::string& sZone)
          Save ();
       }
    }
-   else pZone = it->second;
+   else
+   {
+      pZone = it->second.pZone;
+
+      it->second.nUser++;
+   }
 
    return pZone;
 }
 
 void REGISTRY::ZoneClose (const std::string& sZone)
 {
-   std::map<std::string, ZONE*>::const_iterator it;
+   std::lock_guard<std::mutex> guard (m_pImpl->mxRegistry);
+
+   std::map<std::string, Impl::ZONE_USE>::iterator it;
 
    it = m_pImpl->aZone.find (sZone);
 
-   if (it != m_pImpl->aZone.end ())
+   if (it != m_pImpl->aZone.end ()  &&  --it->second.nUser == 0)
    {
-      delete it->second;
+      delete it->second.pZone;
 
       m_pImpl->aZone.erase (it);
    }
@@ -142,6 +162,8 @@ void REGISTRY::ZoneClose (const std::string& sZone)
 
 bool REGISTRY::Get (const std::string& sZone, const std::string& sName, std::string& sValue)
 {
+   std::lock_guard<std::mutex> guard (m_pImpl->mxRegistry);
+
    bool bResult;
    auto it = m_pImpl->apContent[sZone].find (sName);
 
@@ -157,18 +179,24 @@ bool REGISTRY::Get (const std::string& sZone, const std::string& sName, std::str
 
 void REGISTRY::Set (const std::string& sZone, const std::string& sName, const std::string& sValue, bool bPermanent)
 {
+   std::lock_guard<std::mutex> guard (m_pImpl->mxRegistry);
+
    m_pImpl->apContent[sZone][sName] = sValue;
    Save ();
 }
 
 void REGISTRY::Remove (const std::string& sZone, const std::string& sName)
 {
+   std::lock_guard<std::mutex> guard (m_pImpl->mxRegistry);
+
    m_pImpl->apContent[sZone].erase (sName);
    Save ();
 }
 
 void REGISTRY::Clear (const std::string& sZone)
 {
+   std::lock_guard<std::mutex> guard (m_pImpl->mxRegistry);
+
    m_pImpl->apContent[sZone].clear ();
    Save ();
 }
